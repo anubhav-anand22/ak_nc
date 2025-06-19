@@ -1,0 +1,1 @@
+enum LatestPopularEnum {Popular, Latest}

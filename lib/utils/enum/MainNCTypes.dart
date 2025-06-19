@@ -1,0 +1,1 @@
+enum MainNCTypes {NOVEL, COMIC}
