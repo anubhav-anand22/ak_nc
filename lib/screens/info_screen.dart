@@ -25,7 +25,7 @@ class _InfoScreenState extends State<InfoScreen> {
         children: [
           Text("info"),
           Hero(
-            tag: widget.simpleInitData.thumbnail,
+            tag: "image-tag-1",
             child: Image.network(
               widget.simpleInitData.thumbnail,
               fit: BoxFit.cover,
