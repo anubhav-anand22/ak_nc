@@ -7,6 +7,6 @@ abstract class Scrapper {
   MainNCTypes get type;
   Future<List<Scrapper_basic_obj>> getLatest();
   Future<List<Scrapper_basic_obj>> search(String query);
-  Future<void> getInfoPageData(String url);
+  Future<void> getInfoPageData(String url, bool isLatest);
   // Future<List<Scrapper_basic_obj>> getInfoPageData(String url);
 }

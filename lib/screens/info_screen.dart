@@ -38,7 +38,7 @@ class _InfoScreenState extends State<InfoScreen> {
               scrappers[widget.simpleInitData.scrapperNCType]![widget
                       .simpleInitData
                       .scrapperId]
-                  ?.getInfoPageData(widget.simpleInitData.link);
+                  ?.getInfoPageData(widget.simpleInitData.link, false);
             },
           ),
         ],
