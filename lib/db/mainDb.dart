@@ -1,0 +1,262 @@
+import 'package:ak_nc/utils/enum/MainNCTypes.dart';
+import 'package:ak_nc/utils/models/chapter_obj.dart';
+import 'package:ak_nc/utils/models/nc_obj.dart';
+import 'package:drift/drift.dart';
+import 'package:drift_flutter/drift_flutter.dart';
+import 'package:path_provider/path_provider.dart';
+
+part 'mainDb.g.dart';
+
+class TodoItems extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get title => text().withLength(min: 6, max: 32)();
+  TextColumn get content => text().named('body')();
+  DateTimeColumn get createdAt => dateTime().nullable()();
+}
+
+class NCTable extends Table {
+  TextColumn get NCId => text()();
+  TextColumn get NCInfoPageLink => text()();
+  TextColumn get thumbnail => text()();
+  TextColumn get title => text()();
+  TextColumn get description => text()();
+  TextColumn get scrapperId => text()();
+  TextColumn get lastReadChapId => text().nullable()();
+  TextColumn get scrapperNCType => textEnum<MainNCTypes>()();
+  BoolColumn get isFav => boolean().withDefault(const Constant(false))();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+  DateTimeColumn get lastReadAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {NCId};
+}
+
+class ChapTable extends Table {
+  TextColumn get NCId => text().customConstraint(
+    'NOT NULL REFERENCES n_c_table(n_c_id) ON DELETE CASCADE ON UPDATE CASCADE',
+  )();
+
+  TextColumn get chapUrl => text()();
+  TextColumn get chapName => text()();
+  TextColumn get chapId => text()();
+  TextColumn get scrapperId => text()();
+  TextColumn get scrapperNCType => textEnum<MainNCTypes>()();
+  IntColumn get chapSortNum => integer()();
+  IntColumn get progress => integer().check(progress.isBetweenValues(0, 100))();
+  BoolColumn get isDownloaded => boolean().withDefault(const Constant(false))();
+
+  @override
+  Set<Column> get primaryKey => {chapId};
+}
+
+@DriftDatabase(tables: [TodoItems, ChapTable, NCTable])
+class AppDatabase extends _$AppDatabase {
+  // After generating code, this class needs to define a `schemaVersion` getter
+  // and a constructor telling drift where the database should be stored.
+  // These are described in the getting started guide: https://drift.simonbinder.eu/setup/
+  AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
+
+  @override
+  int get schemaVersion => 1;
+
+  // --------------------------------[NC START]--------------------------------------------------
+
+  Future<int> insertNC(NCObj ncObj) {
+    return into(nCTable).insertOnConflictUpdate(
+      NCTableCompanion(
+        NCId: Value(ncObj.NCId),
+        NCInfoPageLink: Value(ncObj.NCInfoPageLink),
+        thumbnail: Value(ncObj.thumbnail),
+        title: Value(ncObj.title),
+        description: Value(ncObj.description),
+        scrapperId: Value(ncObj.scrapperId),
+        scrapperNCType: Value(ncObj.scrapperNCType),
+        lastReadChapId: Value(ncObj.lastReadChapId),
+        createdAt: Value(ncObj.createdAt),
+        updatedAt: Value(ncObj.updatedAt),
+        lastReadAt: Value(ncObj.lastReadAt),
+        isFav: Value(ncObj.isFav),
+      ),
+    );
+  }
+
+  Future<void> insertNCList(List<NCObj> list) async {
+    final ncList = list.map((ncObj) {
+      return NCTableCompanion(
+        NCId: Value(ncObj.NCId),
+        NCInfoPageLink: Value(ncObj.NCInfoPageLink),
+        thumbnail: Value(ncObj.thumbnail),
+        title: Value(ncObj.title),
+        description: Value(ncObj.description),
+        scrapperId: Value(ncObj.scrapperId),
+        scrapperNCType: Value(ncObj.scrapperNCType),
+        lastReadChapId: Value(ncObj.lastReadChapId),
+        createdAt: Value(ncObj.createdAt),
+        updatedAt: Value(ncObj.updatedAt),
+        lastReadAt: Value(ncObj.lastReadAt),
+        isFav: Value(ncObj.isFav),
+      );
+    }).toList();
+
+    await batch((batch) {
+      batch.insertAllOnConflictUpdate(nCTable, ncList);
+    });
+  }
+
+  Future<List<NCObj>> getNCList() async {
+    final rows = await select(nCTable).get();
+    return rows.map((ncTableObj) {
+      return NCObj(
+        NCId: (ncTableObj.NCId),
+        NCInfoPageLink: (ncTableObj.NCInfoPageLink),
+        thumbnail: (ncTableObj.thumbnail),
+        title: (ncTableObj.title),
+        description: (ncTableObj.description),
+        scrapperId: (ncTableObj.scrapperId),
+        scrapperNCType: (ncTableObj.scrapperNCType),
+        lastReadChapId: (ncTableObj.lastReadChapId),
+        createdAt: (ncTableObj.createdAt),
+        updatedAt: (ncTableObj.updatedAt),
+        lastReadAt: (ncTableObj.lastReadAt),
+        isFav: (ncTableObj.isFav),
+      );
+    }).toList();
+  }
+
+  Future<NCObj?> getNC(String NCId) async {
+    final ncTableObj = await (select(
+      nCTable,
+    )..where((tbl) => tbl.NCId.equals(NCId))).getSingleOrNull();
+    if (ncTableObj == null) {
+      return null;
+    }
+    return NCObj(
+      NCId: ncTableObj.NCId,
+      NCInfoPageLink: ncTableObj.NCInfoPageLink,
+      thumbnail: ncTableObj.thumbnail,
+      title: ncTableObj.title,
+      description: ncTableObj.description,
+      scrapperId: ncTableObj.scrapperId,
+      scrapperNCType: ncTableObj.scrapperNCType,
+      lastReadChapId: ncTableObj.lastReadChapId,
+      createdAt: ncTableObj.createdAt,
+      updatedAt: ncTableObj.updatedAt,
+      lastReadAt: ncTableObj.lastReadAt,
+      isFav: ncTableObj.isFav,
+    );
+  }
+
+  // --------------------------------[NC END]----------------------------------------------------
+
+  // --------------------------------[CHAP START]--------------------------------------------------
+
+  Future<int> insertChapter(ChapterObj chapObj) {
+    return into(chapTable).insert(
+      ChapTableCompanion(
+        NCId: Value(chapObj.NCId),
+        chapUrl: Value(chapObj.chapUrl),
+        chapName: Value(chapObj.chapName),
+        chapId: Value(chapObj.chapId),
+        scrapperId: Value(chapObj.scrapperId),
+        scrapperNCType: Value(chapObj.scrapperNCType),
+        chapSortNum: Value(chapObj.chapSortNum),
+        progress: Value(chapObj.progress),
+        isDownloaded: Value(chapObj.isDownloaded),
+      ),
+      mode: InsertMode.insertOrIgnore,
+    );
+  }
+
+  Future<void> insertChapterList(List<ChapterObj> list) async {
+    final chapList = list.map((chapObj) {
+      return ChapTableCompanion(
+        NCId: Value(chapObj.NCId),
+        chapUrl: Value(chapObj.chapUrl),
+        chapName: Value(chapObj.chapName),
+        chapId: Value(chapObj.chapId),
+        scrapperId: Value(chapObj.scrapperId),
+        scrapperNCType: Value(chapObj.scrapperNCType),
+        chapSortNum: Value(chapObj.chapSortNum),
+        progress: Value(chapObj.progress),
+        isDownloaded: Value(chapObj.isDownloaded),
+      );
+    }).toList();
+
+    await batch((batch) {
+      batch.insertAll(chapTable, chapList, mode: InsertMode.insertOrIgnore);
+    });
+  }
+
+  Future<List<ChapterObj>> getChapterList(String NCId) async {
+    // final rows = await select(chapTable).get();
+    final rows = await (select(
+      chapTable,
+    )..where((tbl) => tbl.NCId.equals(NCId))).get();
+    return rows.map((chapTableObj) {
+      return ChapterObj(
+        NCId: chapTableObj.NCId,
+        chapUrl: chapTableObj.chapUrl,
+        chapName: chapTableObj.chapName,
+        chapId: chapTableObj.chapId,
+        scrapperId: chapTableObj.scrapperId,
+        scrapperNCType: chapTableObj.scrapperNCType,
+        chapSortNum: chapTableObj.chapSortNum,
+        progress: chapTableObj.progress,
+        isDownloaded: chapTableObj.isDownloaded,
+      );
+    }).toList();
+  }
+
+  Future<ChapterObj?> getChapter(String chapId) async {
+    final chapTableObj = await (select(
+      chapTable,
+    )..where((tbl) => tbl.chapId.equals(chapId))).getSingleOrNull();
+    if (chapTableObj == null) {
+      return null;
+    }
+    return ChapterObj(
+      NCId: chapTableObj.NCId,
+      chapUrl: chapTableObj.chapUrl,
+      chapName: chapTableObj.chapName,
+      chapId: chapTableObj.chapId,
+      scrapperId: chapTableObj.scrapperId,
+      scrapperNCType: chapTableObj.scrapperNCType,
+      chapSortNum: chapTableObj.chapSortNum,
+      progress: chapTableObj.progress,
+      isDownloaded: chapTableObj.isDownloaded,
+    );
+  }
+
+  // --------------------------------[CHAP END]--------------------------------------------------
+
+  // Future<int> insertChapterList(List<ChapterObj> list) {
+  //   if (list.isEmpty) {
+  //     throw Exception("Chap list len is 0");
+  //   }
+
+  //   return into(chapList).insertOnConflictUpdate(
+  //     ChapListCompanion(
+  //       chapList: Value(list),
+  //       NCUrl: Value(list.first.NCUrl), // You must set this field too
+  //     ),
+  //   );
+  // }
+
+  // Future<List<ChapterObj>> getFirstChapterList() async {
+  //   final row = await select(chapList).getSingleOrNull();
+  //   return row?.chapList ?? [];
+  // }
+
+  static QueryExecutor _openConnection() {
+    return driftDatabase(
+      name: 'my_database',
+      native: const DriftNativeOptions(
+        // By default, `driftDatabase` from `package:drift_flutter` stores the
+        // database files in `getApplicationDocumentsDirectory()`.
+        databaseDirectory: getApplicationSupportDirectory,
+      ),
+      // If you need web support, see https://drift.simonbinder.eu/platforms/web/
+    );
+  }
+}
