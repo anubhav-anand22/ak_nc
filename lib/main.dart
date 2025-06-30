@@ -1,11 +1,16 @@
 import 'package:ak_nc/db/db.dart';
+import 'package:ak_nc/theme/app_colors.dart';
+import 'package:ak_nc/theme/app_theme_extension.dart';
+import 'package:ak_nc/utils/helperClass/SvgStrokePainter.dart';
 import 'package:flutter/material.dart';
 import "screens/explore_screen.dart";
 import 'screens/home_screen.dart';
 import 'screens/setting_screen.dart';
+import 'theme/themes.dart';
+// import 'dart:ui' as ui;
 
 void main() {
-  runApp(const MyApp());
+  runApp(MaterialApp(home: SplashScreen(), debugShowCheckedModeBanner: false));
 }
 
 class MyApp extends StatefulWidget {
@@ -31,7 +36,8 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.detached || state == AppLifecycleState.inactive) {
+    if (state == AppLifecycleState.detached ||
+        state == AppLifecycleState.inactive) {
       DatabaseProvider.closeAll(); // ✅ Handle background/kill events
     }
   }
@@ -40,48 +46,15 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Flutter Demo',
-      theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple)),
+      theme: lightTheme,
+      darkTheme: darkTheme,
+      themeMode: ThemeMode.system,
       home: BottomTabNavigation(),
+      debugShowCheckedModeBanner: false,
     );
   }
 }
 
-
-// void main() {
-//   runApp(const MyApp());
-// }
-
-// class MyApp extends StatelessWidget {
-//   const MyApp({super.key});
-
-//   // This widget is the root of your application.
-//   @override
-//   Widget build(BuildContext context) {
-//     return MaterialApp(
-//       title: 'Flutter Demo',
-//       theme: ThemeData(
-//         // This is the theme of your application.
-//         //
-//         // TRY THIS: Try running your application with "flutter run". You'll see
-//         // the application has a purple toolbar. Then, without quitting the app,
-//         // try changing the seedColor in the colorScheme below to Colors.green
-//         // and then invoke "hot reload" (save your changes or press the "hot
-//         // reload" button in a Flutter-supported IDE, or press "r" if you used
-//         // the command line to start the app).
-//         //
-//         // Notice that the counter didn't reset back to zero; the application
-//         // state is not lost during the reload. To reset the state, use hot
-//         // restart instead.
-//         //
-//         // This works for code too, not just values: Most code changes can be
-//         // tested with just a hot reload.
-//         colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
-//       ),
-//       home: BottomTabNavigation(),
-//       // home: const MyHomePage(title: 'Flutter Demo Home Page 1'),
-//     );
-//   }
-// }
 class BottomTabNavigation extends StatefulWidget {
   @override
   _BottomTabNavigationState createState() => _BottomTabNavigationState();
@@ -98,107 +71,210 @@ class _BottomTabNavigationState extends State<BottomTabNavigation> {
 
   @override
   Widget build(BuildContext context) {
+    AppColors appColors = Theme.of(
+      context,
+    ).extension<AppThemeExtension>()!.colors;
     return Scaffold(
       // body: _screens[_currentIndex],
-      body: IndexedStack(
-        index: _currentIndex,
-        children: _screens,
-      ),
+      backgroundColor: appColors.bg,
+      body: IndexedStack(index: _currentIndex, children: _screens),
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _currentIndex,
         onTap: (index) => setState(() => _currentIndex = index),
         items: [
           BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Home'),
           BottomNavigationBarItem(icon: Icon(Icons.explore), label: 'Explore'),
-          BottomNavigationBarItem(icon: Icon(Icons.settings), label: 'Settings'),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.settings),
+            label: 'Settings',
+          ),
         ],
       ),
     );
   }
 }
 
-// class MyHomePage extends StatefulWidget {
-//   const MyHomePage({super.key, required this.title});
+class SplashScreen extends StatefulWidget {
+  @override
+  State<SplashScreen> createState() => _SplashScreenState();
+}
 
-//   // This widget is the home page of your application. It is stateful, meaning
-//   // that it has a State object (defined below) that contains fields that affect
-//   // how it looks.
+class _SplashScreenState extends State<SplashScreen>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+  late Animation<double> animation;
 
-//   // This class is the configuration for the state. It holds the values (in this
-//   // case the title) provided by the parent (in this case the App widget) and
-//   // used by the build method of the State. Fields in a Widget subclass are
-//   // always marked "final".
+  @override
+  void initState() {
+    super.initState();
 
-//   final String title;
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 5),
+    )..forward();
 
+    animation = Tween<double>(begin: 0.0, end: 1.0).animate(_controller);
+
+    _controller.addStatusListener((status) {
+      if (status == AnimationStatus.completed) {
+        Future.delayed(const Duration(milliseconds: 300), () {
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(builder: (_) => const MyApp()),
+          );
+        });
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: Center(
+        child: AnimatedBuilder(
+          animation: animation,
+          builder: (context, child) {
+            return CustomPaint(
+              size: const Size(200, 200),
+              painter: SvgStrokePainter(animation.value),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+// class SplashScreen extends StatefulWidget {
 //   @override
-//   State<MyHomePage> createState() => _MyHomePageState();
+//   State<SplashScreen> createState() => _SplashScreenState();
 // }
 
-// class _MyHomePageState extends State<MyHomePage> {
-//   int _counter = 0;
+// class _SplashScreenState extends State<SplashScreen>
+//     with SingleTickerProviderStateMixin {
+//   late AnimationController _controller;
 
-//   void _incrementCounter() {
-//     setState(() {
-//       // This call to setState tells the Flutter framework that something has
-//       // changed in this State, which causes it to rerun the build method below
-//       // so that the display can reflect the updated values. If we changed
-//       // _counter without calling setState(), then the build method would not be
-//       // called again, and so nothing would appear to happen.
-//       _counter++;
+//   @override
+//   void initState() {
+//     super.initState();
+
+//     _controller = AnimationController(
+//       vsync: this,
+//       duration: Duration(seconds: 4),
+//     );
+
+//     _controller.forward();
+
+//     _controller.addStatusListener((status) {
+//       if (status == AnimationStatus.completed) {
+//         // Navigate to next screen after animation completes
+//         Navigator.pushReplacement(
+//           context,
+//           MaterialPageRoute(builder: (_) => const MyApp()), // replace with your main widget
+//         );
+//       }
 //     });
 //   }
 
 //   @override
+//   void dispose() {
+//     _controller.dispose();
+//     super.dispose();
+//   }
+
+//   @override
 //   Widget build(BuildContext context) {
-//     // This method is rerun every time setState is called, for instance as done
-//     // by the _incrementCounter method above.
-//     //
-//     // The Flutter framework has been optimized to make rerunning build methods
-//     // fast, so that you can just rebuild anything that needs updating rather
-//     // than having to individually change instances of widgets.
 //     return Scaffold(
-//       appBar: AppBar(
-//         // TRY THIS: Try changing the color here to a specific color (to
-//         // Colors.amber, perhaps?) and trigger a hot reload to see the AppBar
-//         // change color while the other colors stay the same.
-//         backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-//         // Here we take the value from the MyHomePage object that was created by
-//         // the App.build method, and use it to set our appbar title.
-//         title: Text(widget.title),
-//       ),
+//       backgroundColor: Colors.black,
 //       body: Center(
-//         // Center is a layout widget. It takes a single child and positions it
-//         // in the middle of the parent.
-//         child: Column(
-//           // Column is also a layout widget. It takes a list of children and
-//           // arranges them vertically. By default, it sizes itself to fit its
-//           // children horizontally, and tries to be as tall as its parent.
-//           //
-//           // Column has various properties to control how it sizes itself and
-//           // how it positions its children. Here we use mainAxisAlignment to
-//           // center the children vertically; the main axis here is the vertical
-//           // axis because Columns are vertical (the cross axis would be
-//           // horizontal).
-//           //
-//           // TRY THIS: Invoke "debug painting" (choose the "Toggle Debug Paint"
-//           // action in the IDE, or press "p" in the console), to see the
-//           // wireframe for each widget.
-//           mainAxisAlignment: MainAxisAlignment.center,
-//           children: <Widget>[
-//             const Text('You have pushed the button this many times:'),
-//             Text(
-//               '$_counter',
-//               style: Theme.of(context).textTheme.headlineMedium,
-//             ),
-//           ],
+//         child: CustomPaint(
+//           painter: TextDrawPainter(_controller),
+//           size: Size(double.infinity, 200),
 //         ),
 //       ),
-//       floatingActionButton: FloatingActionButton(
-//         onPressed: _incrementCounter,
-//         tooltip: 'Increment',
-//         child: const Icon(Icons.add),
-//       ), // This trailing comma makes auto-formatting nicer for build methods.
 //     );
 //   }
+// }
+
+// class TextDrawPainter extends CustomPainter {
+//   final Animation<double> animation;
+
+//   TextDrawPainter(this.animation) : super(repaint: animation);
+
+//   @override
+//   void paint(Canvas canvas, Size size) {
+//     final text = 'Welcome!';
+//     final textStyle = TextStyle(
+//       fontSize: 60,
+//       fontWeight: FontWeight.bold,
+//       foreground: Paint()
+//         ..style = PaintingStyle.stroke
+//         ..strokeWidth = 2
+//         ..color = Colors.white,
+//     );
+
+//     final textPainter = TextPainter(
+//       text: TextSpan(text: text, style: textStyle),
+//       textDirection: TextDirection.ltr,
+//     )..layout();
+
+//     final offset = Offset(
+//       (size.width - textPainter.width) / 2,
+//       (size.height - textPainter.height) / 2,
+//     );
+
+//     final path = Path();
+//     textPainter.paint(canvas, offset);
+//     textPainter.getBoxesForSelection(
+//       TextSelection(baseOffset: 0, extentOffset: text.length),
+//     );
+
+//     final paragraphBuilder = ui.ParagraphBuilder(
+//       ui.ParagraphStyle(fontSize: 60, fontWeight: FontWeight.bold),
+//     )..pushStyle(ui.TextStyle(
+//         foreground: Paint()
+//           ..style = PaintingStyle.stroke
+//           ..strokeWidth = 2
+//           ..color = Colors.white,
+//       ))
+//       ..addText(text);
+
+//     final paragraph = paragraphBuilder.build()
+//       ..layout(ui.ParagraphConstraints(width: size.width));
+
+//     final textPath = paragraph.getBoxesForRange(0, text.length).fold<Path>(
+//       Path(),
+//       (path, box) => path
+//         ..addRect(Rect.fromLTWH(
+//           box.left + (size.width - paragraph.maxIntrinsicWidth) / 2,
+//           box.top + (size.height - paragraph.height) / 2,
+//           box.right - box.left,
+//           box.bottom - box.top,
+//         )),
+//     );
+
+//     final pathMetrics = textPath.computeMetrics();
+//     final drawPath = Path();
+
+//     for (final metric in pathMetrics) {
+//       drawPath.addPath(metric.extractPath(0, metric.length * animation.value), Offset.zero);
+//     }
+
+//     final paint = Paint()
+//       ..color = Colors.white
+//       ..style = PaintingStyle.stroke
+//       ..strokeWidth = 2;
+
+//     canvas.drawPath(drawPath, paint);
+//   }
+
+//   @override
+//   bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
 // }
