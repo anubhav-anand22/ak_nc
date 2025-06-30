@@ -1,4 +1,6 @@
 import 'package:ak_nc/db/db.dart';
+import 'package:ak_nc/utils/enum/NCStatus.dart';
+import 'package:ak_nc/utils/helperFn/getLatestInfoPageDataHelperFn.dart';
 import 'package:ak_nc/utils/models/chapter_obj.dart';
 import 'package:ak_nc/utils/models/nc_obj.dart';
 import 'package:ak_nc/utils/models/scrapper_info_return_obj.dart';
@@ -71,7 +73,9 @@ class CN_Class implements Scrapper {
     final uri = Uri.parse(
       "https://mangapark.io/search",
     ).replace(queryParameters: {'word': query});
-    var res = await http.get(uri);
+    var res = await http.get(uri, headers: {
+      'Cookie': 'nsfw=2;'
+    });
 
     print(res.statusCode);
 
@@ -88,12 +92,10 @@ class CN_Class implements Scrapper {
     for (var item in items) {
       Element? imgEl = item.querySelector("img");
       Element? aEl = item.querySelector("a");
-      print(imgEl!.attributes); // Output: Hello\nWorld
-      print("$_baseUrl${aEl!.attributes["href"] ?? ''}");
       scrappedItems.add(
         Scrapper_basic_obj(
-          name: imgEl.attributes["alt"] ?? '',
-          thumbnail: "$_baseUrl${imgEl.attributes["src"] ?? ''}",
+          name: imgEl?.attributes["alt"] ?? '',
+          thumbnail: "$_baseUrl${imgEl?.attributes["src"] ?? ''}",
           link: "$_baseUrl${aEl!.attributes["href"] ?? ''}",
           scrapperNCType: _type,
           scrapperId: _id,
@@ -110,154 +112,53 @@ class CN_Class implements Scrapper {
     bool isLatest,
   ) async {
     final db = DatabaseProvider.appDatabase;
+    DateTime now = DateTime.now();
+    print(
+      '--------------------------------- getting date 1 isLatest: $isLatest',
+    );
 
-    NCObj? ncDbObj = await db.getNC(url);
+    NCObj? ncDbObj;
 
-    Future<ScrapperInfoReturnObj> getLatest() async {
-      final uri = Uri.parse(url);
-      var res = await http.get(uri);
-
-      print(res.statusCode);
-
-      if (res.statusCode >= 300) {
-        throw Exception("Manga park http error code : ${res.statusCode}");
-      }
-
-      Document document = html_parser.parse(res.body);
-
-      Element? imgEl = document.querySelector("img");
-      Element? descEl = document.querySelector(".prose");
-
-      List<Element> chapElList = document.querySelectorAll(
-        "main div div div div.group div.px-2",
-      );
-
-      int chapSortNumMut = chapElList.length;
-
-      List<ChapterObj> chapObjList = [];
-
-      for (var chapEl in chapElList) {
-        Element? aEl = chapEl.querySelector("a");
-
-        String chapUrl = '$_baseUrl${aEl?.attributes['href']}';
-        String chapName = aEl?.text ?? "";
-        String chapId = chapUrl.split("/").last;
-        int chapSortNum = chapSortNumMut;
-        chapSortNumMut--;
-
-        chapObjList.add(
-          ChapterObj(
-            chapUrl: chapUrl,
-            chapName: chapName,
-            chapId: chapId,
-            chapSortNum: chapSortNum,
-            NCId: url,
-            isDownloaded: false,
-            progress: 0,
-            scrapperId: _id,
-            scrapperNCType: _type,
-          ),
-        );
-      }
-
-      db.insertChapterList(chapObjList);
-
-      DateTime now = DateTime.now();
-
-      NCObj ncObj = NCObj(
-        NCId: url,
-        NCInfoPageLink: url,
-        thumbnail: "$_baseUrl${imgEl?.attributes["src"] ?? ''}",
-        title: imgEl?.attributes["alt"] ?? '',
-        description: descEl?.text ?? "",
-        scrapperId: _id,
-        scrapperNCType: _type,
-        lastReadChapId: ncDbObj?.lastReadChapId,
-        createdAt: ncDbObj?.createdAt ?? now,
-        updatedAt: ncDbObj?.updatedAt ?? now,
-        lastReadAt: ncDbObj?.lastReadAt ?? now,
-        isFav: ncDbObj?.isFav ?? false,
-      );
-
-      db.insertNC(ncObj);
-
-      return ScrapperInfoReturnObj(chapObjList: chapObjList, ncObj: ncObj);
+    try {
+      ncDbObj  = await db.getNC(url);
+    } catch (e) {
+      print(e);
     }
 
-    if (isLatest || ncDbObj == null) {
-      return await getLatest();
+    if (isLatest) {
+      print(
+      '--------------------------------- getting date 3 isLatest: $isLatest',
+    );
+      return await getLatestInfoPageDataHelperFn(
+        isLatest,
+        url,
+        _baseUrl,
+        _id,
+        _type,
+        now,
+        ncDbObj,
+        db,
+      );
+    } else if (ncDbObj == null) {
+      print(
+      '--------------------------------- getting date 4 isLatest: $isLatest',
+    );
+      return await getLatestInfoPageDataHelperFn(
+        isLatest,
+        url,
+        _baseUrl,
+        _id,
+        _type,
+        now,
+        ncDbObj,
+        db,
+      );
     } else {
+      print(
+      '--------------------------------- getting date isLatest from db: $isLatest',
+    );
       List<ChapterObj> chapObjList = await db.getChapterList(ncDbObj.NCId);
       return ScrapperInfoReturnObj(ncObj: ncDbObj, chapObjList: chapObjList);
     }
-
-    // final uri = Uri.parse(url);
-    // var res = await http.get(uri);
-
-    // print(res.statusCode);
-
-    // if (res.statusCode >= 300) {
-    //   throw Exception("Manga park http error code : ${res.statusCode}");
-    // }
-
-    // final db = DatabaseProvider.appDatabase;
-
-    // Document document = html_parser.parse(res.body);
-
-    // Element? imgEl = document.querySelector("img");
-    // Element? descEl = document.querySelector(".prose");
-
-    // List<Element> chapElList = document.querySelectorAll(
-    //   "main div div div div.group div.px-2",
-    // );
-
-    // int chapSortNumMut = chapElList.length;
-
-    // List<ChapterObj> chapObjList = [];
-
-    // for (var chapEl in chapElList) {
-    //   Element? aEl = chapEl.querySelector("a");
-
-    //   String chapUrl = '$_baseUrl${aEl?.attributes['href']}';
-    //   String chapName = aEl?.text ?? "";
-    //   String chapId = chapUrl.split("/").last;
-    //   int chapSortNum = chapSortNumMut;
-    //   chapSortNumMut--;
-
-    //   chapObjList.add(
-    //     ChapterObj(
-    //       chapUrl: chapUrl,
-    //       chapName: chapName,
-    //       chapId: chapId,
-    //       chapSortNum: chapSortNum,
-    //       NCId: url,
-    //       isDownloaded: false,
-    //       progress: 0,
-    //       scrapperId: _id,
-    //       scrapperNCType: _type,
-    //     ),
-    //   );
-    // }
-
-    // db.insertChapterList(chapObjList);
-
-    // DateTime now = DateTime.now();
-
-    // NCObj ncObj = NCObj(
-    //   NCId: url,
-    //   NCInfoPageLink: url,
-    //   thumbnail: "$_baseUrl${imgEl?.attributes["src"] ?? ''}",
-    //   title: imgEl?.attributes["alt"] ?? '',
-    //   description: descEl?.text ?? "",
-    //   scrapperId: _id,
-    //   scrapperNCType: _type,
-    //   lastReadChapId: null,
-    //   createdAt: now,
-    //   updatedAt: now,
-    //   lastReadAt: now,
-    //   isFav: false,
-    // );
-
-    // db.insertNC(ncObj);
   }
 }
