@@ -1,4 +1,5 @@
 import 'package:ak_nc/utils/enum/MainNCTypes.dart';
+import 'package:ak_nc/utils/enum/NCStatus.dart';
 import 'package:ak_nc/utils/models/chapter_obj.dart';
 import 'package:ak_nc/utils/models/nc_obj.dart';
 import 'package:drift/drift.dart';
@@ -21,8 +22,11 @@ class NCTable extends Table {
   TextColumn get title => text()();
   TextColumn get description => text()();
   TextColumn get scrapperId => text()();
+  TextColumn get author => text().nullable()();
+  TextColumn get tags => text().nullable()();
   TextColumn get lastReadChapId => text().nullable()();
   TextColumn get scrapperNCType => textEnum<MainNCTypes>()();
+  TextColumn get status => textEnum<NCStatus>().nullable()();
   BoolColumn get isFav => boolean().withDefault(const Constant(false))();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
@@ -41,10 +45,12 @@ class ChapTable extends Table {
   TextColumn get chapName => text()();
   TextColumn get chapId => text()();
   TextColumn get scrapperId => text()();
+  TextColumn get providerName => text().nullable()();
   TextColumn get scrapperNCType => textEnum<MainNCTypes>()();
   IntColumn get chapSortNum => integer()();
   IntColumn get progress => integer().check(progress.isBetweenValues(0, 100))();
   BoolColumn get isDownloaded => boolean().withDefault(const Constant(false))();
+  DateTimeColumn get releaseDate => dateTime().nullable()();
 
   @override
   Set<Column> get primaryKey => {chapId};
@@ -58,7 +64,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 4;
 
   // --------------------------------[NC START]--------------------------------------------------
 
@@ -71,6 +77,9 @@ class AppDatabase extends _$AppDatabase {
         title: Value(ncObj.title),
         description: Value(ncObj.description),
         scrapperId: Value(ncObj.scrapperId),
+        author: Value(ncObj.author),
+        tags: Value(ncObj.tags),
+        status: Value(ncObj.status),
         scrapperNCType: Value(ncObj.scrapperNCType),
         lastReadChapId: Value(ncObj.lastReadChapId),
         createdAt: Value(ncObj.createdAt),
@@ -90,6 +99,9 @@ class AppDatabase extends _$AppDatabase {
         title: Value(ncObj.title),
         description: Value(ncObj.description),
         scrapperId: Value(ncObj.scrapperId),
+        author: Value(ncObj.author),
+        tags: Value(ncObj.tags),
+        status: Value(ncObj.status),
         scrapperNCType: Value(ncObj.scrapperNCType),
         lastReadChapId: Value(ncObj.lastReadChapId),
         createdAt: Value(ncObj.createdAt),
@@ -114,7 +126,10 @@ class AppDatabase extends _$AppDatabase {
         title: (ncTableObj.title),
         description: (ncTableObj.description),
         scrapperId: (ncTableObj.scrapperId),
+        author: (ncTableObj.author),
+        tags: (ncTableObj.tags),
         scrapperNCType: (ncTableObj.scrapperNCType),
+        status: (ncTableObj.status),
         lastReadChapId: (ncTableObj.lastReadChapId),
         createdAt: (ncTableObj.createdAt),
         updatedAt: (ncTableObj.updatedAt),
@@ -125,12 +140,14 @@ class AppDatabase extends _$AppDatabase {
   }
 
   Future<NCObj?> getNC(String NCId) async {
+    print("getting nc data");
     final ncTableObj = await (select(
       nCTable,
     )..where((tbl) => tbl.NCId.equals(NCId))).getSingleOrNull();
     if (ncTableObj == null) {
       return null;
     }
+    print(ncTableObj.NCInfoPageLink);
     return NCObj(
       NCId: ncTableObj.NCId,
       NCInfoPageLink: ncTableObj.NCInfoPageLink,
@@ -138,7 +155,10 @@ class AppDatabase extends _$AppDatabase {
       title: ncTableObj.title,
       description: ncTableObj.description,
       scrapperId: ncTableObj.scrapperId,
+      author: (ncTableObj.author),
+      tags: (ncTableObj.tags),
       scrapperNCType: ncTableObj.scrapperNCType,
+      status: (ncTableObj.status),
       lastReadChapId: ncTableObj.lastReadChapId,
       createdAt: ncTableObj.createdAt,
       updatedAt: ncTableObj.updatedAt,
@@ -159,10 +179,12 @@ class AppDatabase extends _$AppDatabase {
         chapName: Value(chapObj.chapName),
         chapId: Value(chapObj.chapId),
         scrapperId: Value(chapObj.scrapperId),
+        providerName: Value(chapObj.providerName),
         scrapperNCType: Value(chapObj.scrapperNCType),
         chapSortNum: Value(chapObj.chapSortNum),
         progress: Value(chapObj.progress),
         isDownloaded: Value(chapObj.isDownloaded),
+        releaseDate: Value(chapObj.releaseDate),
       ),
       mode: InsertMode.insertOrIgnore,
     );
@@ -176,10 +198,12 @@ class AppDatabase extends _$AppDatabase {
         chapName: Value(chapObj.chapName),
         chapId: Value(chapObj.chapId),
         scrapperId: Value(chapObj.scrapperId),
+        providerName: Value(chapObj.providerName),
         scrapperNCType: Value(chapObj.scrapperNCType),
         chapSortNum: Value(chapObj.chapSortNum),
         progress: Value(chapObj.progress),
         isDownloaded: Value(chapObj.isDownloaded),
+        releaseDate: Value(chapObj.releaseDate),
       );
     }).toList();
 
@@ -200,10 +224,12 @@ class AppDatabase extends _$AppDatabase {
         chapName: chapTableObj.chapName,
         chapId: chapTableObj.chapId,
         scrapperId: chapTableObj.scrapperId,
+        providerName: chapTableObj.providerName,
         scrapperNCType: chapTableObj.scrapperNCType,
         chapSortNum: chapTableObj.chapSortNum,
         progress: chapTableObj.progress,
         isDownloaded: chapTableObj.isDownloaded,
+        releaseDate: chapTableObj.releaseDate,
       );
     }).toList();
   }
@@ -221,10 +247,12 @@ class AppDatabase extends _$AppDatabase {
       chapName: chapTableObj.chapName,
       chapId: chapTableObj.chapId,
       scrapperId: chapTableObj.scrapperId,
+      providerName: chapTableObj.providerName,
       scrapperNCType: chapTableObj.scrapperNCType,
       chapSortNum: chapTableObj.chapSortNum,
       progress: chapTableObj.progress,
       isDownloaded: chapTableObj.isDownloaded,
+      releaseDate: chapTableObj.releaseDate,
     );
   }
 
@@ -247,6 +275,15 @@ class AppDatabase extends _$AppDatabase {
   //   final row = await select(chapList).getSingleOrNull();
   //   return row?.chapList ?? [];
   // }
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onUpgrade: (migrator, from, to) async {
+      // This deletes all old data — good for dev only
+      // await migrator.deleteTable(nctablename); // optional
+      await migrator.createAll();
+    },
+  );
 
   static QueryExecutor _openConnection() {
     return driftDatabase(
