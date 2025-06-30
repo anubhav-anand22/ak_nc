@@ -1,3 +1,5 @@
+import 'package:ak_nc/utils/models/scrapper_info_return_obj.dart';
+
 import '../enum/MainNCTypes.dart';
 import '../models/scrapper_basic_obj.dart';
 
@@ -7,6 +9,6 @@ abstract class Scrapper {
   MainNCTypes get type;
   Future<List<Scrapper_basic_obj>> getLatest();
   Future<List<Scrapper_basic_obj>> search(String query);
-  Future<void> getInfoPageData(String url, bool isLatest);
+  Future<ScrapperInfoReturnObj> getInfoPageData(String url, bool isLatest);
   // Future<List<Scrapper_basic_obj>> getInfoPageData(String url);
 }
