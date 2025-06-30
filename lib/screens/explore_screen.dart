@@ -20,6 +20,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
 
   void _startSearch() {
     setState(() {
+      _shouldScrapperSearch = false;
       _isSearching = true;
       _searchQuery = "";
     });
@@ -73,93 +74,6 @@ class _ExploreScreenState extends State<ExploreScreen> {
       );
     }
   }
-
-  // @override
-  // Widget build(BuildContext context) {
-  //   _shouldScrapperSearch.addListener(() {
-  //     print("val: ${_shouldScrapperSearch.value}");
-  //   });
-  //   return ValueListenableBuilder(
-  //     valueListenable: _shouldScrapperSearch,
-  //     builder: (context, shouldScrapperSearch, child) {
-  //       return PopScope(
-  //         canPop: !shouldScrapperSearch,
-  //         onPopInvokedWithResult: (didPop, result) {
-  //           if (shouldScrapperSearch) {
-  //             _shouldScrapperSearch.value = false;
-  //           }
-  //         },
-
-  //         child: Scaffold(
-  //           appBar: AppBar(
-  //             title: _isSearching
-  //                 ? TextField(
-  //                     controller: _searchController,
-  //                     autofocus: true,
-  //                     onEditingComplete: _onEditComplete,
-  //                     onChanged: (value) {
-  //                       _searchQuery = value;
-  //                       print(value);
-  //                     },
-  //                     decoration: InputDecoration(
-  //                       hintText: 'Search...',
-  //                       border: InputBorder.none,
-  //                     ),
-  //                     // style: TextStyle(color: Colors.white),
-  //                   )
-  //                 : Text(
-  //                     _searchQuery.isEmpty
-  //                         ? 'Explore ${_selectedMainNCType.name.toLowerCase()}'
-  //                         : _searchQuery,
-  //                   ),
-  //             // : Text('Explore ${_selectedMainNCType.name.toLowerCase()}'),
-  //             actions: [
-  //               _isSearching
-  //                   ? IconButton(
-  //                       icon: Icon(Icons.close),
-  //                       onPressed: _stopSearch,
-  //                     )
-  //                   : IconButton(
-  //                       icon: Icon(Icons.search),
-  //                       onPressed: _startSearch,
-  //                     ),
-  //               IconButton(
-  //                 icon: Icon(Icons.filter_alt),
-  //                 onPressed: () {
-  //                   // final RenderBox renderBox = context.findRenderObject() as RenderBox;
-  //                   // final Offset offset = renderBox.localToGlobal(Offset.zero);
-  //                   _showMainNCTypePicker(context);
-  //                 },
-  //               ),
-  //               IconButton(
-  //                 icon: Icon(Icons.more_vert),
-  //                 onPressed: () {
-  //                   final RenderBox renderBox =
-  //                       context.findRenderObject() as RenderBox;
-  //                   final Offset offset = renderBox.localToGlobal(Offset.zero);
-  //                   _showLatestPopularMenu(context, offset);
-  //                 },
-  //               ),
-  //             ],
-  //           ),
-  //           body: Column(
-  //             crossAxisAlignment: CrossAxisAlignment.start,
-  //             children: scrappersArr[_selectedMainNCType]!
-  //                 .map(
-  //                   (scrapper) => SearchItems(
-  //                     shouldScrapperSearch: _shouldScrapperSearch,
-  //                     scrapper: scrapper,
-  //                     searchQuery: _searchQuery,
-  //                   ),
-  //                 )
-  //                 .toList()
-  //                 .cast<Widget>(),
-  //           ),
-  //         ),
-  //       );
-  //     },
-  //   );
-  // }
 
   @override
   Widget build(BuildContext context) {
