@@ -33,7 +33,7 @@ class ImageTitleCard extends StatelessWidget {
               Expanded(
                 flex: 8, // 90%
                 child: Hero(
-                  tag: "image-tag-1",
+                  tag: imageUrl,
                   child: Image.network(
                     imageUrl,
                     fit: BoxFit.cover,
