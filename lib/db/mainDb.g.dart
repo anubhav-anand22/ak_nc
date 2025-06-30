@@ -373,6 +373,24 @@ class $NCTableTable extends NCTable with TableInfo<$NCTableTable, NCTableData> {
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _authorMeta = const VerificationMeta('author');
+  @override
+  late final GeneratedColumn<String> author = GeneratedColumn<String>(
+    'author',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _tagsMeta = const VerificationMeta('tags');
+  @override
+  late final GeneratedColumn<String> tags = GeneratedColumn<String>(
+    'tags',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _lastReadChapIdMeta = const VerificationMeta(
     'lastReadChapId',
   );
@@ -393,6 +411,15 @@ class $NCTableTable extends NCTable with TableInfo<$NCTableTable, NCTableData> {
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   ).withConverter<MainNCTypes>($NCTableTable.$converterscrapperNCType);
+  @override
+  late final GeneratedColumnWithTypeConverter<NCStatus?, String> status =
+      GeneratedColumn<String>(
+        'status',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      ).withConverter<NCStatus?>($NCTableTable.$converterstatusn);
   static const VerificationMeta _isFavMeta = const VerificationMeta('isFav');
   @override
   late final GeneratedColumn<bool> isFav = GeneratedColumn<bool>(
@@ -447,8 +474,11 @@ class $NCTableTable extends NCTable with TableInfo<$NCTableTable, NCTableData> {
     title,
     description,
     scrapperId,
+    author,
+    tags,
     lastReadChapId,
     scrapperNCType,
+    status,
     isFav,
     createdAt,
     updatedAt,
@@ -519,6 +549,18 @@ class $NCTableTable extends NCTable with TableInfo<$NCTableTable, NCTableData> {
       );
     } else if (isInserting) {
       context.missing(_scrapperIdMeta);
+    }
+    if (data.containsKey('author')) {
+      context.handle(
+        _authorMeta,
+        author.isAcceptableOrUnknown(data['author']!, _authorMeta),
+      );
+    }
+    if (data.containsKey('tags')) {
+      context.handle(
+        _tagsMeta,
+        tags.isAcceptableOrUnknown(data['tags']!, _tagsMeta),
+      );
     }
     if (data.containsKey('last_read_chap_id')) {
       context.handle(
@@ -595,6 +637,14 @@ class $NCTableTable extends NCTable with TableInfo<$NCTableTable, NCTableData> {
         DriftSqlType.string,
         data['${effectivePrefix}scrapper_id'],
       )!,
+      author: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}author'],
+      ),
+      tags: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}tags'],
+      ),
       lastReadChapId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}last_read_chap_id'],
@@ -604,6 +654,12 @@ class $NCTableTable extends NCTable with TableInfo<$NCTableTable, NCTableData> {
           DriftSqlType.string,
           data['${effectivePrefix}scrapper_n_c_type'],
         )!,
+      ),
+      status: $NCTableTable.$converterstatusn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}status'],
+        ),
       ),
       isFav: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
@@ -633,6 +689,10 @@ class $NCTableTable extends NCTable with TableInfo<$NCTableTable, NCTableData> {
   $converterscrapperNCType = const EnumNameConverter<MainNCTypes>(
     MainNCTypes.values,
   );
+  static JsonTypeConverter2<NCStatus, String, String> $converterstatus =
+      const EnumNameConverter<NCStatus>(NCStatus.values);
+  static JsonTypeConverter2<NCStatus?, String?, String?> $converterstatusn =
+      JsonTypeConverter2.asNullable($converterstatus);
 }
 
 class NCTableData extends DataClass implements Insertable<NCTableData> {
@@ -642,8 +702,11 @@ class NCTableData extends DataClass implements Insertable<NCTableData> {
   final String title;
   final String description;
   final String scrapperId;
+  final String? author;
+  final String? tags;
   final String? lastReadChapId;
   final MainNCTypes scrapperNCType;
+  final NCStatus? status;
   final bool isFav;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -655,8 +718,11 @@ class NCTableData extends DataClass implements Insertable<NCTableData> {
     required this.title,
     required this.description,
     required this.scrapperId,
+    this.author,
+    this.tags,
     this.lastReadChapId,
     required this.scrapperNCType,
+    this.status,
     required this.isFav,
     required this.createdAt,
     required this.updatedAt,
@@ -671,12 +737,23 @@ class NCTableData extends DataClass implements Insertable<NCTableData> {
     map['title'] = Variable<String>(title);
     map['description'] = Variable<String>(description);
     map['scrapper_id'] = Variable<String>(scrapperId);
+    if (!nullToAbsent || author != null) {
+      map['author'] = Variable<String>(author);
+    }
+    if (!nullToAbsent || tags != null) {
+      map['tags'] = Variable<String>(tags);
+    }
     if (!nullToAbsent || lastReadChapId != null) {
       map['last_read_chap_id'] = Variable<String>(lastReadChapId);
     }
     {
       map['scrapper_n_c_type'] = Variable<String>(
         $NCTableTable.$converterscrapperNCType.toSql(scrapperNCType),
+      );
+    }
+    if (!nullToAbsent || status != null) {
+      map['status'] = Variable<String>(
+        $NCTableTable.$converterstatusn.toSql(status),
       );
     }
     map['is_fav'] = Variable<bool>(isFav);
@@ -694,10 +771,17 @@ class NCTableData extends DataClass implements Insertable<NCTableData> {
       title: Value(title),
       description: Value(description),
       scrapperId: Value(scrapperId),
+      author: author == null && nullToAbsent
+          ? const Value.absent()
+          : Value(author),
+      tags: tags == null && nullToAbsent ? const Value.absent() : Value(tags),
       lastReadChapId: lastReadChapId == null && nullToAbsent
           ? const Value.absent()
           : Value(lastReadChapId),
       scrapperNCType: Value(scrapperNCType),
+      status: status == null && nullToAbsent
+          ? const Value.absent()
+          : Value(status),
       isFav: Value(isFav),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
@@ -717,9 +801,14 @@ class NCTableData extends DataClass implements Insertable<NCTableData> {
       title: serializer.fromJson<String>(json['title']),
       description: serializer.fromJson<String>(json['description']),
       scrapperId: serializer.fromJson<String>(json['scrapperId']),
+      author: serializer.fromJson<String?>(json['author']),
+      tags: serializer.fromJson<String?>(json['tags']),
       lastReadChapId: serializer.fromJson<String?>(json['lastReadChapId']),
       scrapperNCType: $NCTableTable.$converterscrapperNCType.fromJson(
         serializer.fromJson<String>(json['scrapperNCType']),
+      ),
+      status: $NCTableTable.$converterstatusn.fromJson(
+        serializer.fromJson<String?>(json['status']),
       ),
       isFav: serializer.fromJson<bool>(json['isFav']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
@@ -737,9 +826,14 @@ class NCTableData extends DataClass implements Insertable<NCTableData> {
       'title': serializer.toJson<String>(title),
       'description': serializer.toJson<String>(description),
       'scrapperId': serializer.toJson<String>(scrapperId),
+      'author': serializer.toJson<String?>(author),
+      'tags': serializer.toJson<String?>(tags),
       'lastReadChapId': serializer.toJson<String?>(lastReadChapId),
       'scrapperNCType': serializer.toJson<String>(
         $NCTableTable.$converterscrapperNCType.toJson(scrapperNCType),
+      ),
+      'status': serializer.toJson<String?>(
+        $NCTableTable.$converterstatusn.toJson(status),
       ),
       'isFav': serializer.toJson<bool>(isFav),
       'createdAt': serializer.toJson<DateTime>(createdAt),
@@ -755,8 +849,11 @@ class NCTableData extends DataClass implements Insertable<NCTableData> {
     String? title,
     String? description,
     String? scrapperId,
+    Value<String?> author = const Value.absent(),
+    Value<String?> tags = const Value.absent(),
     Value<String?> lastReadChapId = const Value.absent(),
     MainNCTypes? scrapperNCType,
+    Value<NCStatus?> status = const Value.absent(),
     bool? isFav,
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -768,10 +865,13 @@ class NCTableData extends DataClass implements Insertable<NCTableData> {
     title: title ?? this.title,
     description: description ?? this.description,
     scrapperId: scrapperId ?? this.scrapperId,
+    author: author.present ? author.value : this.author,
+    tags: tags.present ? tags.value : this.tags,
     lastReadChapId: lastReadChapId.present
         ? lastReadChapId.value
         : this.lastReadChapId,
     scrapperNCType: scrapperNCType ?? this.scrapperNCType,
+    status: status.present ? status.value : this.status,
     isFav: isFav ?? this.isFav,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
@@ -791,12 +891,15 @@ class NCTableData extends DataClass implements Insertable<NCTableData> {
       scrapperId: data.scrapperId.present
           ? data.scrapperId.value
           : this.scrapperId,
+      author: data.author.present ? data.author.value : this.author,
+      tags: data.tags.present ? data.tags.value : this.tags,
       lastReadChapId: data.lastReadChapId.present
           ? data.lastReadChapId.value
           : this.lastReadChapId,
       scrapperNCType: data.scrapperNCType.present
           ? data.scrapperNCType.value
           : this.scrapperNCType,
+      status: data.status.present ? data.status.value : this.status,
       isFav: data.isFav.present ? data.isFav.value : this.isFav,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
@@ -815,8 +918,11 @@ class NCTableData extends DataClass implements Insertable<NCTableData> {
           ..write('title: $title, ')
           ..write('description: $description, ')
           ..write('scrapperId: $scrapperId, ')
+          ..write('author: $author, ')
+          ..write('tags: $tags, ')
           ..write('lastReadChapId: $lastReadChapId, ')
           ..write('scrapperNCType: $scrapperNCType, ')
+          ..write('status: $status, ')
           ..write('isFav: $isFav, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
@@ -833,8 +939,11 @@ class NCTableData extends DataClass implements Insertable<NCTableData> {
     title,
     description,
     scrapperId,
+    author,
+    tags,
     lastReadChapId,
     scrapperNCType,
+    status,
     isFav,
     createdAt,
     updatedAt,
@@ -850,8 +959,11 @@ class NCTableData extends DataClass implements Insertable<NCTableData> {
           other.title == this.title &&
           other.description == this.description &&
           other.scrapperId == this.scrapperId &&
+          other.author == this.author &&
+          other.tags == this.tags &&
           other.lastReadChapId == this.lastReadChapId &&
           other.scrapperNCType == this.scrapperNCType &&
+          other.status == this.status &&
           other.isFav == this.isFav &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
@@ -865,8 +977,11 @@ class NCTableCompanion extends UpdateCompanion<NCTableData> {
   final Value<String> title;
   final Value<String> description;
   final Value<String> scrapperId;
+  final Value<String?> author;
+  final Value<String?> tags;
   final Value<String?> lastReadChapId;
   final Value<MainNCTypes> scrapperNCType;
+  final Value<NCStatus?> status;
   final Value<bool> isFav;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
@@ -879,8 +994,11 @@ class NCTableCompanion extends UpdateCompanion<NCTableData> {
     this.title = const Value.absent(),
     this.description = const Value.absent(),
     this.scrapperId = const Value.absent(),
+    this.author = const Value.absent(),
+    this.tags = const Value.absent(),
     this.lastReadChapId = const Value.absent(),
     this.scrapperNCType = const Value.absent(),
+    this.status = const Value.absent(),
     this.isFav = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -894,8 +1012,11 @@ class NCTableCompanion extends UpdateCompanion<NCTableData> {
     required String title,
     required String description,
     required String scrapperId,
+    this.author = const Value.absent(),
+    this.tags = const Value.absent(),
     this.lastReadChapId = const Value.absent(),
     required MainNCTypes scrapperNCType,
+    this.status = const Value.absent(),
     this.isFav = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
@@ -918,8 +1039,11 @@ class NCTableCompanion extends UpdateCompanion<NCTableData> {
     Expression<String>? title,
     Expression<String>? description,
     Expression<String>? scrapperId,
+    Expression<String>? author,
+    Expression<String>? tags,
     Expression<String>? lastReadChapId,
     Expression<String>? scrapperNCType,
+    Expression<String>? status,
     Expression<bool>? isFav,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
@@ -933,8 +1057,11 @@ class NCTableCompanion extends UpdateCompanion<NCTableData> {
       if (title != null) 'title': title,
       if (description != null) 'description': description,
       if (scrapperId != null) 'scrapper_id': scrapperId,
+      if (author != null) 'author': author,
+      if (tags != null) 'tags': tags,
       if (lastReadChapId != null) 'last_read_chap_id': lastReadChapId,
       if (scrapperNCType != null) 'scrapper_n_c_type': scrapperNCType,
+      if (status != null) 'status': status,
       if (isFav != null) 'is_fav': isFav,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
@@ -950,8 +1077,11 @@ class NCTableCompanion extends UpdateCompanion<NCTableData> {
     Value<String>? title,
     Value<String>? description,
     Value<String>? scrapperId,
+    Value<String?>? author,
+    Value<String?>? tags,
     Value<String?>? lastReadChapId,
     Value<MainNCTypes>? scrapperNCType,
+    Value<NCStatus?>? status,
     Value<bool>? isFav,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
@@ -965,8 +1095,11 @@ class NCTableCompanion extends UpdateCompanion<NCTableData> {
       title: title ?? this.title,
       description: description ?? this.description,
       scrapperId: scrapperId ?? this.scrapperId,
+      author: author ?? this.author,
+      tags: tags ?? this.tags,
       lastReadChapId: lastReadChapId ?? this.lastReadChapId,
       scrapperNCType: scrapperNCType ?? this.scrapperNCType,
+      status: status ?? this.status,
       isFav: isFav ?? this.isFav,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -996,12 +1129,23 @@ class NCTableCompanion extends UpdateCompanion<NCTableData> {
     if (scrapperId.present) {
       map['scrapper_id'] = Variable<String>(scrapperId.value);
     }
+    if (author.present) {
+      map['author'] = Variable<String>(author.value);
+    }
+    if (tags.present) {
+      map['tags'] = Variable<String>(tags.value);
+    }
     if (lastReadChapId.present) {
       map['last_read_chap_id'] = Variable<String>(lastReadChapId.value);
     }
     if (scrapperNCType.present) {
       map['scrapper_n_c_type'] = Variable<String>(
         $NCTableTable.$converterscrapperNCType.toSql(scrapperNCType.value),
+      );
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(
+        $NCTableTable.$converterstatusn.toSql(status.value),
       );
     }
     if (isFav.present) {
@@ -1031,8 +1175,11 @@ class NCTableCompanion extends UpdateCompanion<NCTableData> {
           ..write('title: $title, ')
           ..write('description: $description, ')
           ..write('scrapperId: $scrapperId, ')
+          ..write('author: $author, ')
+          ..write('tags: $tags, ')
           ..write('lastReadChapId: $lastReadChapId, ')
           ..write('scrapperNCType: $scrapperNCType, ')
+          ..write('status: $status, ')
           ..write('isFav: $isFav, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
@@ -1102,6 +1249,17 @@ class $ChapTableTable extends ChapTable
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _providerNameMeta = const VerificationMeta(
+    'providerName',
+  );
+  @override
+  late final GeneratedColumn<String> providerName = GeneratedColumn<String>(
+    'provider_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   late final GeneratedColumnWithTypeConverter<MainNCTypes, String>
   scrapperNCType = GeneratedColumn<String>(
@@ -1149,6 +1307,17 @@ class $ChapTableTable extends ChapTable
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _releaseDateMeta = const VerificationMeta(
+    'releaseDate',
+  );
+  @override
+  late final GeneratedColumn<DateTime> releaseDate = GeneratedColumn<DateTime>(
+    'release_date',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     NCId,
@@ -1156,10 +1325,12 @@ class $ChapTableTable extends ChapTable
     chapName,
     chapId,
     scrapperId,
+    providerName,
     scrapperNCType,
     chapSortNum,
     progress,
     isDownloaded,
+    releaseDate,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1213,6 +1384,15 @@ class $ChapTableTable extends ChapTable
     } else if (isInserting) {
       context.missing(_scrapperIdMeta);
     }
+    if (data.containsKey('provider_name')) {
+      context.handle(
+        _providerNameMeta,
+        providerName.isAcceptableOrUnknown(
+          data['provider_name']!,
+          _providerNameMeta,
+        ),
+      );
+    }
     if (data.containsKey('chap_sort_num')) {
       context.handle(
         _chapSortNumMeta,
@@ -1238,6 +1418,15 @@ class $ChapTableTable extends ChapTable
         isDownloaded.isAcceptableOrUnknown(
           data['is_downloaded']!,
           _isDownloadedMeta,
+        ),
+      );
+    }
+    if (data.containsKey('release_date')) {
+      context.handle(
+        _releaseDateMeta,
+        releaseDate.isAcceptableOrUnknown(
+          data['release_date']!,
+          _releaseDateMeta,
         ),
       );
     }
@@ -1270,6 +1459,10 @@ class $ChapTableTable extends ChapTable
         DriftSqlType.string,
         data['${effectivePrefix}scrapper_id'],
       )!,
+      providerName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}provider_name'],
+      ),
       scrapperNCType: $ChapTableTable.$converterscrapperNCType.fromSql(
         attachedDatabase.typeMapping.read(
           DriftSqlType.string,
@@ -1288,6 +1481,10 @@ class $ChapTableTable extends ChapTable
         DriftSqlType.bool,
         data['${effectivePrefix}is_downloaded'],
       )!,
+      releaseDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}release_date'],
+      ),
     );
   }
 
@@ -1308,20 +1505,24 @@ class ChapTableData extends DataClass implements Insertable<ChapTableData> {
   final String chapName;
   final String chapId;
   final String scrapperId;
+  final String? providerName;
   final MainNCTypes scrapperNCType;
   final int chapSortNum;
   final int progress;
   final bool isDownloaded;
+  final DateTime? releaseDate;
   const ChapTableData({
     required this.NCId,
     required this.chapUrl,
     required this.chapName,
     required this.chapId,
     required this.scrapperId,
+    this.providerName,
     required this.scrapperNCType,
     required this.chapSortNum,
     required this.progress,
     required this.isDownloaded,
+    this.releaseDate,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1331,6 +1532,9 @@ class ChapTableData extends DataClass implements Insertable<ChapTableData> {
     map['chap_name'] = Variable<String>(chapName);
     map['chap_id'] = Variable<String>(chapId);
     map['scrapper_id'] = Variable<String>(scrapperId);
+    if (!nullToAbsent || providerName != null) {
+      map['provider_name'] = Variable<String>(providerName);
+    }
     {
       map['scrapper_n_c_type'] = Variable<String>(
         $ChapTableTable.$converterscrapperNCType.toSql(scrapperNCType),
@@ -1339,6 +1543,9 @@ class ChapTableData extends DataClass implements Insertable<ChapTableData> {
     map['chap_sort_num'] = Variable<int>(chapSortNum);
     map['progress'] = Variable<int>(progress);
     map['is_downloaded'] = Variable<bool>(isDownloaded);
+    if (!nullToAbsent || releaseDate != null) {
+      map['release_date'] = Variable<DateTime>(releaseDate);
+    }
     return map;
   }
 
@@ -1349,10 +1556,16 @@ class ChapTableData extends DataClass implements Insertable<ChapTableData> {
       chapName: Value(chapName),
       chapId: Value(chapId),
       scrapperId: Value(scrapperId),
+      providerName: providerName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(providerName),
       scrapperNCType: Value(scrapperNCType),
       chapSortNum: Value(chapSortNum),
       progress: Value(progress),
       isDownloaded: Value(isDownloaded),
+      releaseDate: releaseDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(releaseDate),
     );
   }
 
@@ -1367,12 +1580,14 @@ class ChapTableData extends DataClass implements Insertable<ChapTableData> {
       chapName: serializer.fromJson<String>(json['chapName']),
       chapId: serializer.fromJson<String>(json['chapId']),
       scrapperId: serializer.fromJson<String>(json['scrapperId']),
+      providerName: serializer.fromJson<String?>(json['providerName']),
       scrapperNCType: $ChapTableTable.$converterscrapperNCType.fromJson(
         serializer.fromJson<String>(json['scrapperNCType']),
       ),
       chapSortNum: serializer.fromJson<int>(json['chapSortNum']),
       progress: serializer.fromJson<int>(json['progress']),
       isDownloaded: serializer.fromJson<bool>(json['isDownloaded']),
+      releaseDate: serializer.fromJson<DateTime?>(json['releaseDate']),
     );
   }
   @override
@@ -1384,12 +1599,14 @@ class ChapTableData extends DataClass implements Insertable<ChapTableData> {
       'chapName': serializer.toJson<String>(chapName),
       'chapId': serializer.toJson<String>(chapId),
       'scrapperId': serializer.toJson<String>(scrapperId),
+      'providerName': serializer.toJson<String?>(providerName),
       'scrapperNCType': serializer.toJson<String>(
         $ChapTableTable.$converterscrapperNCType.toJson(scrapperNCType),
       ),
       'chapSortNum': serializer.toJson<int>(chapSortNum),
       'progress': serializer.toJson<int>(progress),
       'isDownloaded': serializer.toJson<bool>(isDownloaded),
+      'releaseDate': serializer.toJson<DateTime?>(releaseDate),
     };
   }
 
@@ -1399,20 +1616,24 @@ class ChapTableData extends DataClass implements Insertable<ChapTableData> {
     String? chapName,
     String? chapId,
     String? scrapperId,
+    Value<String?> providerName = const Value.absent(),
     MainNCTypes? scrapperNCType,
     int? chapSortNum,
     int? progress,
     bool? isDownloaded,
+    Value<DateTime?> releaseDate = const Value.absent(),
   }) => ChapTableData(
     NCId: NCId ?? this.NCId,
     chapUrl: chapUrl ?? this.chapUrl,
     chapName: chapName ?? this.chapName,
     chapId: chapId ?? this.chapId,
     scrapperId: scrapperId ?? this.scrapperId,
+    providerName: providerName.present ? providerName.value : this.providerName,
     scrapperNCType: scrapperNCType ?? this.scrapperNCType,
     chapSortNum: chapSortNum ?? this.chapSortNum,
     progress: progress ?? this.progress,
     isDownloaded: isDownloaded ?? this.isDownloaded,
+    releaseDate: releaseDate.present ? releaseDate.value : this.releaseDate,
   );
   ChapTableData copyWithCompanion(ChapTableCompanion data) {
     return ChapTableData(
@@ -1423,6 +1644,9 @@ class ChapTableData extends DataClass implements Insertable<ChapTableData> {
       scrapperId: data.scrapperId.present
           ? data.scrapperId.value
           : this.scrapperId,
+      providerName: data.providerName.present
+          ? data.providerName.value
+          : this.providerName,
       scrapperNCType: data.scrapperNCType.present
           ? data.scrapperNCType.value
           : this.scrapperNCType,
@@ -1433,6 +1657,9 @@ class ChapTableData extends DataClass implements Insertable<ChapTableData> {
       isDownloaded: data.isDownloaded.present
           ? data.isDownloaded.value
           : this.isDownloaded,
+      releaseDate: data.releaseDate.present
+          ? data.releaseDate.value
+          : this.releaseDate,
     );
   }
 
@@ -1444,10 +1671,12 @@ class ChapTableData extends DataClass implements Insertable<ChapTableData> {
           ..write('chapName: $chapName, ')
           ..write('chapId: $chapId, ')
           ..write('scrapperId: $scrapperId, ')
+          ..write('providerName: $providerName, ')
           ..write('scrapperNCType: $scrapperNCType, ')
           ..write('chapSortNum: $chapSortNum, ')
           ..write('progress: $progress, ')
-          ..write('isDownloaded: $isDownloaded')
+          ..write('isDownloaded: $isDownloaded, ')
+          ..write('releaseDate: $releaseDate')
           ..write(')'))
         .toString();
   }
@@ -1459,10 +1688,12 @@ class ChapTableData extends DataClass implements Insertable<ChapTableData> {
     chapName,
     chapId,
     scrapperId,
+    providerName,
     scrapperNCType,
     chapSortNum,
     progress,
     isDownloaded,
+    releaseDate,
   );
   @override
   bool operator ==(Object other) =>
@@ -1473,10 +1704,12 @@ class ChapTableData extends DataClass implements Insertable<ChapTableData> {
           other.chapName == this.chapName &&
           other.chapId == this.chapId &&
           other.scrapperId == this.scrapperId &&
+          other.providerName == this.providerName &&
           other.scrapperNCType == this.scrapperNCType &&
           other.chapSortNum == this.chapSortNum &&
           other.progress == this.progress &&
-          other.isDownloaded == this.isDownloaded);
+          other.isDownloaded == this.isDownloaded &&
+          other.releaseDate == this.releaseDate);
 }
 
 class ChapTableCompanion extends UpdateCompanion<ChapTableData> {
@@ -1485,10 +1718,12 @@ class ChapTableCompanion extends UpdateCompanion<ChapTableData> {
   final Value<String> chapName;
   final Value<String> chapId;
   final Value<String> scrapperId;
+  final Value<String?> providerName;
   final Value<MainNCTypes> scrapperNCType;
   final Value<int> chapSortNum;
   final Value<int> progress;
   final Value<bool> isDownloaded;
+  final Value<DateTime?> releaseDate;
   final Value<int> rowid;
   const ChapTableCompanion({
     this.NCId = const Value.absent(),
@@ -1496,10 +1731,12 @@ class ChapTableCompanion extends UpdateCompanion<ChapTableData> {
     this.chapName = const Value.absent(),
     this.chapId = const Value.absent(),
     this.scrapperId = const Value.absent(),
+    this.providerName = const Value.absent(),
     this.scrapperNCType = const Value.absent(),
     this.chapSortNum = const Value.absent(),
     this.progress = const Value.absent(),
     this.isDownloaded = const Value.absent(),
+    this.releaseDate = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ChapTableCompanion.insert({
@@ -1508,10 +1745,12 @@ class ChapTableCompanion extends UpdateCompanion<ChapTableData> {
     required String chapName,
     required String chapId,
     required String scrapperId,
+    this.providerName = const Value.absent(),
     required MainNCTypes scrapperNCType,
     required int chapSortNum,
     required int progress,
     this.isDownloaded = const Value.absent(),
+    this.releaseDate = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : NCId = Value(NCId),
        chapUrl = Value(chapUrl),
@@ -1527,10 +1766,12 @@ class ChapTableCompanion extends UpdateCompanion<ChapTableData> {
     Expression<String>? chapName,
     Expression<String>? chapId,
     Expression<String>? scrapperId,
+    Expression<String>? providerName,
     Expression<String>? scrapperNCType,
     Expression<int>? chapSortNum,
     Expression<int>? progress,
     Expression<bool>? isDownloaded,
+    Expression<DateTime>? releaseDate,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1539,10 +1780,12 @@ class ChapTableCompanion extends UpdateCompanion<ChapTableData> {
       if (chapName != null) 'chap_name': chapName,
       if (chapId != null) 'chap_id': chapId,
       if (scrapperId != null) 'scrapper_id': scrapperId,
+      if (providerName != null) 'provider_name': providerName,
       if (scrapperNCType != null) 'scrapper_n_c_type': scrapperNCType,
       if (chapSortNum != null) 'chap_sort_num': chapSortNum,
       if (progress != null) 'progress': progress,
       if (isDownloaded != null) 'is_downloaded': isDownloaded,
+      if (releaseDate != null) 'release_date': releaseDate,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1553,10 +1796,12 @@ class ChapTableCompanion extends UpdateCompanion<ChapTableData> {
     Value<String>? chapName,
     Value<String>? chapId,
     Value<String>? scrapperId,
+    Value<String?>? providerName,
     Value<MainNCTypes>? scrapperNCType,
     Value<int>? chapSortNum,
     Value<int>? progress,
     Value<bool>? isDownloaded,
+    Value<DateTime?>? releaseDate,
     Value<int>? rowid,
   }) {
     return ChapTableCompanion(
@@ -1565,10 +1810,12 @@ class ChapTableCompanion extends UpdateCompanion<ChapTableData> {
       chapName: chapName ?? this.chapName,
       chapId: chapId ?? this.chapId,
       scrapperId: scrapperId ?? this.scrapperId,
+      providerName: providerName ?? this.providerName,
       scrapperNCType: scrapperNCType ?? this.scrapperNCType,
       chapSortNum: chapSortNum ?? this.chapSortNum,
       progress: progress ?? this.progress,
       isDownloaded: isDownloaded ?? this.isDownloaded,
+      releaseDate: releaseDate ?? this.releaseDate,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1591,6 +1838,9 @@ class ChapTableCompanion extends UpdateCompanion<ChapTableData> {
     if (scrapperId.present) {
       map['scrapper_id'] = Variable<String>(scrapperId.value);
     }
+    if (providerName.present) {
+      map['provider_name'] = Variable<String>(providerName.value);
+    }
     if (scrapperNCType.present) {
       map['scrapper_n_c_type'] = Variable<String>(
         $ChapTableTable.$converterscrapperNCType.toSql(scrapperNCType.value),
@@ -1604,6 +1854,9 @@ class ChapTableCompanion extends UpdateCompanion<ChapTableData> {
     }
     if (isDownloaded.present) {
       map['is_downloaded'] = Variable<bool>(isDownloaded.value);
+    }
+    if (releaseDate.present) {
+      map['release_date'] = Variable<DateTime>(releaseDate.value);
     }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
@@ -1619,10 +1872,12 @@ class ChapTableCompanion extends UpdateCompanion<ChapTableData> {
           ..write('chapName: $chapName, ')
           ..write('chapId: $chapId, ')
           ..write('scrapperId: $scrapperId, ')
+          ..write('providerName: $providerName, ')
           ..write('scrapperNCType: $scrapperNCType, ')
           ..write('chapSortNum: $chapSortNum, ')
           ..write('progress: $progress, ')
           ..write('isDownloaded: $isDownloaded, ')
+          ..write('releaseDate: $releaseDate, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -1840,8 +2095,11 @@ typedef $$NCTableTableCreateCompanionBuilder =
       required String title,
       required String description,
       required String scrapperId,
+      Value<String?> author,
+      Value<String?> tags,
       Value<String?> lastReadChapId,
       required MainNCTypes scrapperNCType,
+      Value<NCStatus?> status,
       Value<bool> isFav,
       required DateTime createdAt,
       required DateTime updatedAt,
@@ -1856,8 +2114,11 @@ typedef $$NCTableTableUpdateCompanionBuilder =
       Value<String> title,
       Value<String> description,
       Value<String> scrapperId,
+      Value<String?> author,
+      Value<String?> tags,
       Value<String?> lastReadChapId,
       Value<MainNCTypes> scrapperNCType,
+      Value<NCStatus?> status,
       Value<bool> isFav,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
@@ -1927,6 +2188,16 @@ class $$NCTableTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get author => $composableBuilder(
+    column: $table.author,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get tags => $composableBuilder(
+    column: $table.tags,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<String> get lastReadChapId => $composableBuilder(
     column: $table.lastReadChapId,
     builder: (column) => ColumnFilters(column),
@@ -1937,6 +2208,12 @@ class $$NCTableTableFilterComposer
     column: $table.scrapperNCType,
     builder: (column) => ColumnWithTypeConverterFilters(column),
   );
+
+  ColumnWithTypeConverterFilters<NCStatus?, NCStatus, String> get status =>
+      $composableBuilder(
+        column: $table.status,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
 
   ColumnFilters<bool> get isFav => $composableBuilder(
     column: $table.isFav,
@@ -2023,6 +2300,16 @@ class $$NCTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get author => $composableBuilder(
+    column: $table.author,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get tags => $composableBuilder(
+    column: $table.tags,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get lastReadChapId => $composableBuilder(
     column: $table.lastReadChapId,
     builder: (column) => ColumnOrderings(column),
@@ -2030,6 +2317,11 @@ class $$NCTableTableOrderingComposer
 
   ColumnOrderings<String> get scrapperNCType => $composableBuilder(
     column: $table.scrapperNCType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -2087,6 +2379,12 @@ class $$NCTableTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get author =>
+      $composableBuilder(column: $table.author, builder: (column) => column);
+
+  GeneratedColumn<String> get tags =>
+      $composableBuilder(column: $table.tags, builder: (column) => column);
+
   GeneratedColumn<String> get lastReadChapId => $composableBuilder(
     column: $table.lastReadChapId,
     builder: (column) => column,
@@ -2097,6 +2395,9 @@ class $$NCTableTableAnnotationComposer
         column: $table.scrapperNCType,
         builder: (column) => column,
       );
+
+  GeneratedColumnWithTypeConverter<NCStatus?, String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
 
   GeneratedColumn<bool> get isFav =>
       $composableBuilder(column: $table.isFav, builder: (column) => column);
@@ -2172,8 +2473,11 @@ class $$NCTableTableTableManager
                 Value<String> title = const Value.absent(),
                 Value<String> description = const Value.absent(),
                 Value<String> scrapperId = const Value.absent(),
+                Value<String?> author = const Value.absent(),
+                Value<String?> tags = const Value.absent(),
                 Value<String?> lastReadChapId = const Value.absent(),
                 Value<MainNCTypes> scrapperNCType = const Value.absent(),
+                Value<NCStatus?> status = const Value.absent(),
                 Value<bool> isFav = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
@@ -2186,8 +2490,11 @@ class $$NCTableTableTableManager
                 title: title,
                 description: description,
                 scrapperId: scrapperId,
+                author: author,
+                tags: tags,
                 lastReadChapId: lastReadChapId,
                 scrapperNCType: scrapperNCType,
+                status: status,
                 isFav: isFav,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
@@ -2202,8 +2509,11 @@ class $$NCTableTableTableManager
                 required String title,
                 required String description,
                 required String scrapperId,
+                Value<String?> author = const Value.absent(),
+                Value<String?> tags = const Value.absent(),
                 Value<String?> lastReadChapId = const Value.absent(),
                 required MainNCTypes scrapperNCType,
+                Value<NCStatus?> status = const Value.absent(),
                 Value<bool> isFav = const Value.absent(),
                 required DateTime createdAt,
                 required DateTime updatedAt,
@@ -2216,8 +2526,11 @@ class $$NCTableTableTableManager
                 title: title,
                 description: description,
                 scrapperId: scrapperId,
+                author: author,
+                tags: tags,
                 lastReadChapId: lastReadChapId,
                 scrapperNCType: scrapperNCType,
+                status: status,
                 isFav: isFav,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
@@ -2283,10 +2596,12 @@ typedef $$ChapTableTableCreateCompanionBuilder =
       required String chapName,
       required String chapId,
       required String scrapperId,
+      Value<String?> providerName,
       required MainNCTypes scrapperNCType,
       required int chapSortNum,
       required int progress,
       Value<bool> isDownloaded,
+      Value<DateTime?> releaseDate,
       Value<int> rowid,
     });
 typedef $$ChapTableTableUpdateCompanionBuilder =
@@ -2296,10 +2611,12 @@ typedef $$ChapTableTableUpdateCompanionBuilder =
       Value<String> chapName,
       Value<String> chapId,
       Value<String> scrapperId,
+      Value<String?> providerName,
       Value<MainNCTypes> scrapperNCType,
       Value<int> chapSortNum,
       Value<int> progress,
       Value<bool> isDownloaded,
+      Value<DateTime?> releaseDate,
       Value<int> rowid,
     });
 
@@ -2355,6 +2672,11 @@ class $$ChapTableTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get providerName => $composableBuilder(
+    column: $table.providerName,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnWithTypeConverterFilters<MainNCTypes, MainNCTypes, String>
   get scrapperNCType => $composableBuilder(
     column: $table.scrapperNCType,
@@ -2373,6 +2695,11 @@ class $$ChapTableTableFilterComposer
 
   ColumnFilters<bool> get isDownloaded => $composableBuilder(
     column: $table.isDownloaded,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get releaseDate => $composableBuilder(
+    column: $table.releaseDate,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2429,6 +2756,11 @@ class $$ChapTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get providerName => $composableBuilder(
+    column: $table.providerName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get scrapperNCType => $composableBuilder(
     column: $table.scrapperNCType,
     builder: (column) => ColumnOrderings(column),
@@ -2446,6 +2778,11 @@ class $$ChapTableTableOrderingComposer
 
   ColumnOrderings<bool> get isDownloaded => $composableBuilder(
     column: $table.isDownloaded,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get releaseDate => $composableBuilder(
+    column: $table.releaseDate,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -2496,6 +2833,11 @@ class $$ChapTableTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get providerName => $composableBuilder(
+    column: $table.providerName,
+    builder: (column) => column,
+  );
+
   GeneratedColumnWithTypeConverter<MainNCTypes, String> get scrapperNCType =>
       $composableBuilder(
         column: $table.scrapperNCType,
@@ -2512,6 +2854,11 @@ class $$ChapTableTableAnnotationComposer
 
   GeneratedColumn<bool> get isDownloaded => $composableBuilder(
     column: $table.isDownloaded,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get releaseDate => $composableBuilder(
+    column: $table.releaseDate,
     builder: (column) => column,
   );
 
@@ -2572,10 +2919,12 @@ class $$ChapTableTableTableManager
                 Value<String> chapName = const Value.absent(),
                 Value<String> chapId = const Value.absent(),
                 Value<String> scrapperId = const Value.absent(),
+                Value<String?> providerName = const Value.absent(),
                 Value<MainNCTypes> scrapperNCType = const Value.absent(),
                 Value<int> chapSortNum = const Value.absent(),
                 Value<int> progress = const Value.absent(),
                 Value<bool> isDownloaded = const Value.absent(),
+                Value<DateTime?> releaseDate = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ChapTableCompanion(
                 NCId: NCId,
@@ -2583,10 +2932,12 @@ class $$ChapTableTableTableManager
                 chapName: chapName,
                 chapId: chapId,
                 scrapperId: scrapperId,
+                providerName: providerName,
                 scrapperNCType: scrapperNCType,
                 chapSortNum: chapSortNum,
                 progress: progress,
                 isDownloaded: isDownloaded,
+                releaseDate: releaseDate,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -2596,10 +2947,12 @@ class $$ChapTableTableTableManager
                 required String chapName,
                 required String chapId,
                 required String scrapperId,
+                Value<String?> providerName = const Value.absent(),
                 required MainNCTypes scrapperNCType,
                 required int chapSortNum,
                 required int progress,
                 Value<bool> isDownloaded = const Value.absent(),
+                Value<DateTime?> releaseDate = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ChapTableCompanion.insert(
                 NCId: NCId,
@@ -2607,10 +2960,12 @@ class $$ChapTableTableTableManager
                 chapName: chapName,
                 chapId: chapId,
                 scrapperId: scrapperId,
+                providerName: providerName,
                 scrapperNCType: scrapperNCType,
                 chapSortNum: chapSortNum,
                 progress: progress,
                 isDownloaded: isDownloaded,
+                releaseDate: releaseDate,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
