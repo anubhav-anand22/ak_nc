@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:ak_nc/db/db.dart';
 import 'package:ak_nc/utils/enum/NCStatus.dart';
 import 'package:ak_nc/utils/helperFn/getLatestInfoPageDataHelperFn.dart';
@@ -22,6 +24,9 @@ class CN_Class implements Scrapper {
   factory CN_Class() => _instance;
 
   CN_Class._internal();
+
+  @override
+  String get baseUrl => _baseUrl;
 
   @override
   String get scrapperId => _id;
@@ -73,9 +78,7 @@ class CN_Class implements Scrapper {
     final uri = Uri.parse(
       "https://mangapark.io/search",
     ).replace(queryParameters: {'word': query});
-    var res = await http.get(uri, headers: {
-      'Cookie': 'nsfw=2;'
-    });
+    var res = await http.get(uri, headers: {'Cookie': 'nsfw=2;'});
 
     print(res.statusCode);
 
@@ -120,15 +123,15 @@ class CN_Class implements Scrapper {
     NCObj? ncDbObj;
 
     try {
-      ncDbObj  = await db.getNC(url);
+      ncDbObj = await db.getNC(url);
     } catch (e) {
       print(e);
     }
 
     if (isLatest) {
       print(
-      '--------------------------------- getting date 3 isLatest: $isLatest',
-    );
+        '--------------------------------- getting date 3 isLatest: $isLatest',
+      );
       return await getLatestInfoPageDataHelperFn(
         isLatest,
         url,
@@ -141,8 +144,8 @@ class CN_Class implements Scrapper {
       );
     } else if (ncDbObj == null) {
       print(
-      '--------------------------------- getting date 4 isLatest: $isLatest',
-    );
+        '--------------------------------- getting date 4 isLatest: $isLatest',
+      );
       return await getLatestInfoPageDataHelperFn(
         isLatest,
         url,
@@ -155,10 +158,68 @@ class CN_Class implements Scrapper {
       );
     } else {
       print(
-      '--------------------------------- getting date isLatest from db: $isLatest',
-    );
+        '--------------------------------- getting date isLatest from db: $isLatest',
+      );
       List<ChapterObj> chapObjList = await db.getChapterList(ncDbObj.NCId);
       return ScrapperInfoReturnObj(ncObj: ncDbObj, chapObjList: chapObjList);
+    }
+  }
+
+  @override
+  Future<List<String>?> getImageUrls(String chapUrl) async {
+    try {
+      List<String>? dbImgList = await DatabaseProvider.tmpDatabase.getImgList(
+        chapUrl,
+      );
+
+      print(dbImgList != null && dbImgList.isNotEmpty);
+      print(dbImgList);
+
+      if (dbImgList != null && dbImgList.isNotEmpty) {
+        print("--------------------------------------------------------------------------------- chche hit (img list) -------------------");
+        return dbImgList;
+      }
+
+      var res = await http.get(Uri.parse(chapUrl));
+
+      print(res.statusCode);
+
+      if (res.statusCode >= 300) {
+        throw Exception("Manga park http error code : ${res.statusCode}");
+      }
+
+      Document document = html_parser.parse(res.body);
+
+      List<Element> scriptElList = document.querySelectorAll("script");
+
+      List<String> imgList = [];
+
+      for (var scriptEl in scriptElList) {
+        if (scriptEl.attributes["type"] != "qwik/json") continue;
+        String jsonRaw = scriptEl.text.trim();
+        Map<String, dynamic> data = jsonDecode(jsonRaw);
+
+        var objsList = data["objs"];
+
+        if (objsList is List) {
+          for (var item in objsList) {
+            if (item is String &&
+                item.startsWith("https://s") &&
+                item.contains("/media/") &&
+                !item.contains("/amim/")) {
+              print(item);
+              imgList.add(item);
+            }
+          }
+        }
+      }
+
+      await DatabaseProvider.tmpDatabase.setImgList(chapUrl, imgList);
+
+      return imgList;
+    } catch (e) {
+      print(e);
+      return null;
     }
   }
 }
