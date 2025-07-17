@@ -1,3 +1,6 @@
+import 'package:ak_nc/components/FavBtn.dart';
+import 'package:ak_nc/db/db.dart';
+import 'package:ak_nc/screens/manga_viewer_screen.dart';
 import 'package:ak_nc/theme/app_colors.dart';
 import 'package:ak_nc/theme/app_theme_extension.dart';
 import 'package:ak_nc/utils/helperClass/ExpandableText.dart';
@@ -24,13 +27,16 @@ class _InfoScreenState extends State<InfoScreen> {
   bool firstInit = true;
   bool isLoading = true;
   bool isDescShow = false;
+  // bool isFavNC = false;
+
+  ValueNotifier<bool> isFav = ValueNotifier(true);
+
   NCObj? ncObj;
   List<ChapterObj> chapObjList = [];
   RefreshController _refreshController = RefreshController();
 
   Future<void> loadData(bool isLatest) async {
     try {
-      print('-------------------------------refresh type $isLatest');
       ScrapperInfoReturnObj? infoPageData =
           await scrappers[widget.simpleInitData.scrapperNCType]![widget
                   .simpleInitData
@@ -38,8 +44,10 @@ class _InfoScreenState extends State<InfoScreen> {
               ?.getInfoPageData(widget.simpleInitData.link, isLatest);
 
       if (infoPageData == null) return;
-
-      print(infoPageData.ncObj.description);
+      bool isfav = await DatabaseProvider.appDatabase.getIsNCFav(
+        infoPageData.ncObj.NCId,
+      );
+      isFav.value = isfav;
       setState(() {
         isLoading = false;
         ncObj = infoPageData.ncObj;
@@ -61,6 +69,15 @@ class _InfoScreenState extends State<InfoScreen> {
     if (ncUrl == null) return;
     final Uri url = Uri.parse(ncUrl);
     await launchUrl(url, mode: LaunchMode.externalApplication);
+  }
+
+  void _favHandler(bool val) async {
+    String? ncId = ncObj?.NCId;
+    if (ncId == null) return;
+    // setState(() {
+    //   isFavNC = !isFavNC;
+    // });
+    await DatabaseProvider.appDatabase.setNCFav(ncId, val);
   }
 
   @override
@@ -217,11 +234,18 @@ class _InfoScreenState extends State<InfoScreen> {
                           12,
                         ), // rounded corners
                       ),
-                      child: IconButton(
-                        onPressed: () => {},
-                        icon: Icon(Icons.favorite),
-                        tooltip: "Fav",
-                      ),
+                      child: FavBtn(isFav: isFav, onChange: _favHandler),
+                      // child: IconButton(
+                      //   onPressed: _favHandler,
+                      //   // onPressed: () {
+
+                      //   // },
+                      //   icon: Icon(
+                      //     isFavNC ? Icons.favorite : Icons.favorite_border,
+                      //   ),
+                      //   // icon: Icon(Icons.favorite),
+                      //   tooltip: "Fav",
+                      // ),
                     ),
                   ),
                   Expanded(
@@ -281,9 +305,22 @@ class _InfoScreenState extends State<InfoScreen> {
                 shrinkWrap: true,
                 physics: NeverScrollableScrollPhysics(),
                 itemCount: chapObjList.length,
+                // reverse: true,
                 itemBuilder: (context, index) {
                   DateTime? releaseDate = chapObjList[index].releaseDate;
                   return ListTile(
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => MangaViewerScreen(
+                            chapObjList: chapObjList,
+                            index: index,
+                            isReversed: false,
+                          ),
+                        ),
+                      );
+                    },
                     tileColor: Color.fromRGBO(0, 0, 0, 0),
                     contentPadding: EdgeInsetsGeometry.directional(
                       bottom: 10,
@@ -293,12 +330,13 @@ class _InfoScreenState extends State<InfoScreen> {
                     leading: chapObjList[index].progress > 95
                         ? Icon(Icons.check_circle_outline)
                         : null,
-                    trailing: Icon(Icons.download),
+                    trailing: Icon(Icons.download, color: appColors.cardTxt),
                     subtitle: Text(
                       '${chapObjList[index].providerName == null ? "" : '${chapObjList[index].providerName}\n'}${releaseDate == null ? "" : DateFormat('dd-MM-yy hh:mm a').format(releaseDate)}',
                       // '${chapObjList[index].providerName ?? ""}${chapObjList[index].releaseDate != null ? '\n${chapObjList[index].releaseDate}' : ''}',
                       // style: TextStyle(),
                       textScaler: TextScaler.linear(0.8),
+                      style: TextStyle(color: appColors.cardTxt),
                     ),
                     title: Text(
                       '${chapObjList[index].progress > 2 ? '${chapObjList[index].progress}%' : ''}${chapObjList[index].chapName}',
