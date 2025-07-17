@@ -140,31 +140,58 @@ class AppDatabase extends _$AppDatabase {
   }
 
   Future<NCObj?> getNC(String NCId) async {
-    print("getting nc data");
-    final ncTableObj = await (select(
-      nCTable,
-    )..where((tbl) => tbl.NCId.equals(NCId))).getSingleOrNull();
-    if (ncTableObj == null) {
+    try {
+      print("getting nc data");
+      final ncTableObj = await (select(
+        nCTable,
+      )..where((tbl) => tbl.NCId.equals(NCId))).getSingleOrNull();
+      if (ncTableObj == null) {
+        return null;
+      }
+      print(ncTableObj.NCInfoPageLink);
+      return NCObj(
+        NCId: ncTableObj.NCId,
+        NCInfoPageLink: ncTableObj.NCInfoPageLink,
+        thumbnail: ncTableObj.thumbnail,
+        title: ncTableObj.title,
+        description: ncTableObj.description,
+        scrapperId: ncTableObj.scrapperId,
+        author: (ncTableObj.author),
+        tags: (ncTableObj.tags),
+        scrapperNCType: ncTableObj.scrapperNCType,
+        status: (ncTableObj.status),
+        lastReadChapId: ncTableObj.lastReadChapId,
+        createdAt: ncTableObj.createdAt,
+        updatedAt: ncTableObj.updatedAt,
+        lastReadAt: ncTableObj.lastReadAt,
+        isFav: ncTableObj.isFav,
+      );
+    } catch (e) {
+      print(e);
       return null;
     }
-    print(ncTableObj.NCInfoPageLink);
-    return NCObj(
-      NCId: ncTableObj.NCId,
-      NCInfoPageLink: ncTableObj.NCInfoPageLink,
-      thumbnail: ncTableObj.thumbnail,
-      title: ncTableObj.title,
-      description: ncTableObj.description,
-      scrapperId: ncTableObj.scrapperId,
-      author: (ncTableObj.author),
-      tags: (ncTableObj.tags),
-      scrapperNCType: ncTableObj.scrapperNCType,
-      status: (ncTableObj.status),
-      lastReadChapId: ncTableObj.lastReadChapId,
-      createdAt: ncTableObj.createdAt,
-      updatedAt: ncTableObj.updatedAt,
-      lastReadAt: ncTableObj.lastReadAt,
-      isFav: ncTableObj.isFav,
-    );
+  }
+
+  Future<bool> getIsNCFav(String NCId) async {
+    try {
+      final ncTableObj = await (select(
+        nCTable,
+      )..where((tbl) => tbl.NCId.equals(NCId))).getSingleOrNull();
+      return ncTableObj?.isFav ?? false;
+    } catch (e) {
+      print(e);
+      return false;
+    }
+  }
+
+  Future<int> setNCFav(String NCId, bool val) async {
+    try {
+      return await (update(nCTable)..where((tbl) => tbl.NCId.equals(NCId)))
+          .write(NCTableCompanion(isFav: Value(val)));
+    } catch (e) {
+      print(e);
+      return -1;
+    }
   }
 
   // --------------------------------[NC END]----------------------------------------------------
