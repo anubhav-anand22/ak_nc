@@ -306,15 +306,229 @@ class TodoItemsCompanion extends UpdateCompanion<TodoItem> {
   }
 }
 
+class $ImgListTable extends ImgList with TableInfo<$ImgListTable, ImgListData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ImgListTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _chapUrlMeta = const VerificationMeta(
+    'chapUrl',
+  );
+  @override
+  late final GeneratedColumn<String> chapUrl = GeneratedColumn<String>(
+    'chap_url',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _contentMeta = const VerificationMeta(
+    'content',
+  );
+  @override
+  late final GeneratedColumn<String> content = GeneratedColumn<String>(
+    'content',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [chapUrl, content];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'img_list';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ImgListData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('chap_url')) {
+      context.handle(
+        _chapUrlMeta,
+        chapUrl.isAcceptableOrUnknown(data['chap_url']!, _chapUrlMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_chapUrlMeta);
+    }
+    if (data.containsKey('content')) {
+      context.handle(
+        _contentMeta,
+        content.isAcceptableOrUnknown(data['content']!, _contentMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_contentMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {chapUrl};
+  @override
+  ImgListData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ImgListData(
+      chapUrl: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}chap_url'],
+      )!,
+      content: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}content'],
+      )!,
+    );
+  }
+
+  @override
+  $ImgListTable createAlias(String alias) {
+    return $ImgListTable(attachedDatabase, alias);
+  }
+}
+
+class ImgListData extends DataClass implements Insertable<ImgListData> {
+  final String chapUrl;
+  final String content;
+  const ImgListData({required this.chapUrl, required this.content});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['chap_url'] = Variable<String>(chapUrl);
+    map['content'] = Variable<String>(content);
+    return map;
+  }
+
+  ImgListCompanion toCompanion(bool nullToAbsent) {
+    return ImgListCompanion(chapUrl: Value(chapUrl), content: Value(content));
+  }
+
+  factory ImgListData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ImgListData(
+      chapUrl: serializer.fromJson<String>(json['chapUrl']),
+      content: serializer.fromJson<String>(json['content']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'chapUrl': serializer.toJson<String>(chapUrl),
+      'content': serializer.toJson<String>(content),
+    };
+  }
+
+  ImgListData copyWith({String? chapUrl, String? content}) => ImgListData(
+    chapUrl: chapUrl ?? this.chapUrl,
+    content: content ?? this.content,
+  );
+  ImgListData copyWithCompanion(ImgListCompanion data) {
+    return ImgListData(
+      chapUrl: data.chapUrl.present ? data.chapUrl.value : this.chapUrl,
+      content: data.content.present ? data.content.value : this.content,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ImgListData(')
+          ..write('chapUrl: $chapUrl, ')
+          ..write('content: $content')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(chapUrl, content);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ImgListData &&
+          other.chapUrl == this.chapUrl &&
+          other.content == this.content);
+}
+
+class ImgListCompanion extends UpdateCompanion<ImgListData> {
+  final Value<String> chapUrl;
+  final Value<String> content;
+  final Value<int> rowid;
+  const ImgListCompanion({
+    this.chapUrl = const Value.absent(),
+    this.content = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ImgListCompanion.insert({
+    required String chapUrl,
+    required String content,
+    this.rowid = const Value.absent(),
+  }) : chapUrl = Value(chapUrl),
+       content = Value(content);
+  static Insertable<ImgListData> custom({
+    Expression<String>? chapUrl,
+    Expression<String>? content,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (chapUrl != null) 'chap_url': chapUrl,
+      if (content != null) 'content': content,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ImgListCompanion copyWith({
+    Value<String>? chapUrl,
+    Value<String>? content,
+    Value<int>? rowid,
+  }) {
+    return ImgListCompanion(
+      chapUrl: chapUrl ?? this.chapUrl,
+      content: content ?? this.content,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (chapUrl.present) {
+      map['chap_url'] = Variable<String>(chapUrl.value);
+    }
+    if (content.present) {
+      map['content'] = Variable<String>(content.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ImgListCompanion(')
+          ..write('chapUrl: $chapUrl, ')
+          ..write('content: $content, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$TmpDatabase extends GeneratedDatabase {
   _$TmpDatabase(QueryExecutor e) : super(e);
   $TmpDatabaseManager get managers => $TmpDatabaseManager(this);
   late final $TodoItemsTable todoItems = $TodoItemsTable(this);
+  late final $ImgListTable imgList = $ImgListTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
-  List<DatabaseSchemaEntity> get allSchemaEntities => [todoItems];
+  List<DatabaseSchemaEntity> get allSchemaEntities => [todoItems, imgList];
 }
 
 typedef $$TodoItemsTableCreateCompanionBuilder =
@@ -486,10 +700,152 @@ typedef $$TodoItemsTableProcessedTableManager =
       TodoItem,
       PrefetchHooks Function()
     >;
+typedef $$ImgListTableCreateCompanionBuilder =
+    ImgListCompanion Function({
+      required String chapUrl,
+      required String content,
+      Value<int> rowid,
+    });
+typedef $$ImgListTableUpdateCompanionBuilder =
+    ImgListCompanion Function({
+      Value<String> chapUrl,
+      Value<String> content,
+      Value<int> rowid,
+    });
+
+class $$ImgListTableFilterComposer
+    extends Composer<_$TmpDatabase, $ImgListTable> {
+  $$ImgListTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get chapUrl => $composableBuilder(
+    column: $table.chapUrl,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get content => $composableBuilder(
+    column: $table.content,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ImgListTableOrderingComposer
+    extends Composer<_$TmpDatabase, $ImgListTable> {
+  $$ImgListTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get chapUrl => $composableBuilder(
+    column: $table.chapUrl,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get content => $composableBuilder(
+    column: $table.content,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ImgListTableAnnotationComposer
+    extends Composer<_$TmpDatabase, $ImgListTable> {
+  $$ImgListTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get chapUrl =>
+      $composableBuilder(column: $table.chapUrl, builder: (column) => column);
+
+  GeneratedColumn<String> get content =>
+      $composableBuilder(column: $table.content, builder: (column) => column);
+}
+
+class $$ImgListTableTableManager
+    extends
+        RootTableManager<
+          _$TmpDatabase,
+          $ImgListTable,
+          ImgListData,
+          $$ImgListTableFilterComposer,
+          $$ImgListTableOrderingComposer,
+          $$ImgListTableAnnotationComposer,
+          $$ImgListTableCreateCompanionBuilder,
+          $$ImgListTableUpdateCompanionBuilder,
+          (
+            ImgListData,
+            BaseReferences<_$TmpDatabase, $ImgListTable, ImgListData>,
+          ),
+          ImgListData,
+          PrefetchHooks Function()
+        > {
+  $$ImgListTableTableManager(_$TmpDatabase db, $ImgListTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ImgListTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ImgListTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ImgListTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> chapUrl = const Value.absent(),
+                Value<String> content = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ImgListCompanion(
+                chapUrl: chapUrl,
+                content: content,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String chapUrl,
+                required String content,
+                Value<int> rowid = const Value.absent(),
+              }) => ImgListCompanion.insert(
+                chapUrl: chapUrl,
+                content: content,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ImgListTableProcessedTableManager =
+    ProcessedTableManager<
+      _$TmpDatabase,
+      $ImgListTable,
+      ImgListData,
+      $$ImgListTableFilterComposer,
+      $$ImgListTableOrderingComposer,
+      $$ImgListTableAnnotationComposer,
+      $$ImgListTableCreateCompanionBuilder,
+      $$ImgListTableUpdateCompanionBuilder,
+      (ImgListData, BaseReferences<_$TmpDatabase, $ImgListTable, ImgListData>),
+      ImgListData,
+      PrefetchHooks Function()
+    >;
 
 class $TmpDatabaseManager {
   final _$TmpDatabase _db;
   $TmpDatabaseManager(this._db);
   $$TodoItemsTableTableManager get todoItems =>
       $$TodoItemsTableTableManager(_db, _db.todoItems);
+  $$ImgListTableTableManager get imgList =>
+      $$ImgListTableTableManager(_db, _db.imgList);
 }
