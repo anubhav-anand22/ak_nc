@@ -8,11 +8,11 @@ final lightTheme = ThemeData(
     AppThemeExtension(
       colors: AppColors(
         card: Color.fromARGB(255, 201, 231, 227),
-        cardTxt: Color(0xFFF5F5F5),
+        cardTxt: Color.fromARGB(255, 58, 58, 58),
         primary: Color.fromARGB(255, 149, 192, 186),
         primaryTxt: Color(0xFFF5F5F5),
         bg: Color(0xFFF5F5F5),
-        txt: Color(0xFFF5F5F5),
+        txt: Color.fromARGB(255, 26, 26, 26),
         // card: Color(0xFFA7D4CE),
         // cardTxt: Color(0xFFF5F5F5),
         // primary: Color(0xFF2A9D8F),
