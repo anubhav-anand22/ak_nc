@@ -1,6 +1,9 @@
+import 'package:ak_nc/components/ProgressiveImage.dart';
 import 'package:ak_nc/components/SearchItems.dart';
+import 'package:ak_nc/utils/abstract_class/Scrapper.dart';
 import 'package:ak_nc/utils/enum/LatestPopular.dart';
 import 'package:ak_nc/utils/helperFn/showEnumPicker.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:ak_nc/utils/scrappers/main.dart';
 import '../utils/enum/MainNCTypes.dart';
@@ -82,6 +85,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
     final double bottomTabHeight = kBottomNavigationBarHeight;
 
     final double maxHeight = screenHeight - headerHeight - bottomTabHeight;
+
+    List<Scrapper> currentScrappers = scrappersArr[_selectedMainNCType] ?? [];
 
     return PopScope(
       canPop: !_shouldScrapperSearch,
@@ -185,7 +190,54 @@ class _ExploreScreenState extends State<ExploreScreen> {
                     );
                   },
                 ))
-              : SizedBox.shrink(),
+              // : SizedBox.shrink(),
+              : (ListView.builder(
+                  itemCount: currentScrappers.length,
+                  itemBuilder: (context, index) {
+                    Scrapper scrapper = currentScrappers[index];
+                    print(scrapper.thumbnail);
+                    return ListTile(
+                      title: Text(scrapper.scrapperDisplayName),
+                      leading: CachedNetworkImage(
+                        imageUrl: scrapper.thumbnail,
+                        progressIndicatorBuilder: (context, url, downloadProgress) {
+                          return Padding(
+                            padding: EdgeInsetsGeometry.symmetric(
+                              vertical: 5,
+                              horizontal: 5,
+                            ),
+                            child: Column(
+                              children: [
+                                CircularProgressIndicator(
+                                  value: downloadProgress.progress,
+                                ),
+                                Text(
+                                  '${((downloadProgress.progress ?? 0) * 100).toStringAsFixed(0)}%',
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                        errorWidget: (context, url, error) => Icon(Icons.error),
+                      ),
+                      // leading: ProgressiveImage(
+                      //   url: scrapper.thumbnail,
+                      //   width: 60,
+                      //   height: 60,
+                      //   loaderVPadding: 10,
+                      // ),
+                      // leading: Image.network(
+                      //   scrapper.thumbnail,
+                      //   width: 60,
+                      //   height: 60,
+                      //   headers: {
+                      //     "User-Agent":
+                      //         'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36',
+                      //   },
+                      // ),
+                    );
+                  },
+                )),
         ),
         // body: Column(
         //   crossAxisAlignment: CrossAxisAlignment.start,

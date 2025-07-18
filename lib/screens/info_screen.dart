@@ -1,4 +1,5 @@
 import 'package:ak_nc/components/FavBtn.dart';
+import 'package:ak_nc/components/ProgressiveImage.dart';
 import 'package:ak_nc/db/db.dart';
 import 'package:ak_nc/screens/manga_viewer_screen.dart';
 import 'package:ak_nc/theme/app_colors.dart';
@@ -8,6 +9,7 @@ import 'package:ak_nc/utils/models/chapter_obj.dart';
 import 'package:ak_nc/utils/models/nc_obj.dart';
 import 'package:ak_nc/utils/models/scrapper_basic_obj.dart';
 import 'package:ak_nc/utils/models/scrapper_info_return_obj.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:ak_nc/utils/scrappers/main.dart';
 import 'package:intl/intl.dart';
@@ -101,6 +103,7 @@ class _InfoScreenState extends State<InfoScreen> {
 
   @override
   Widget build(BuildContext context) {
+    print(ncObj?.thumbnail);
     AppColors appColors = Theme.of(
       context,
     ).extension<AppThemeExtension>()!.colors;
@@ -134,55 +137,107 @@ class _InfoScreenState extends State<InfoScreen> {
                         borderRadius: BorderRadius.circular(10),
                         child: Hero(
                           tag: widget.simpleInitData.thumbnail,
-                          child: Image.network(
-                            widget.simpleInitData.thumbnail,
+                          // child: ProgressiveImage(
+                          //   url: widget.simpleInitData.thumbnail,
+                          //   fit: BoxFit.cover,
+                          //   width: 300,
+                          //   loaderVPadding: 30,
+                          // ),
+                          child: CachedNetworkImage(
                             fit: BoxFit.cover,
-                            width: 300,
+                            imageUrl: ncObj?.thumbnail ?? widget.simpleInitData.thumbnail,
+                            progressIndicatorBuilder:
+                                (context, url, downloadProgress) {
+                                  return Padding(
+                                    padding: EdgeInsetsGeometry.symmetric(
+                                      vertical: 20,
+                                      horizontal: 20,
+                                    ),
+                                    child: Column(
+                                      children: [
+                                        CircularProgressIndicator(
+                                          value: downloadProgress.progress,
+                                        ),
+                                        Text(
+                                          '${((downloadProgress.progress ?? 0) * 100).toStringAsFixed(0)}%',
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                },
+                            errorWidget: (context, url, error) =>
+                                Icon(Icons.error),
                           ),
+                          // child: Image.network(
+                          //   widget.simpleInitData.thumbnail,
+                          //   fit: BoxFit.cover,
+                          //   width: 300,
+                          // ),
                         ),
                       ),
                     ),
                   ),
                   Expanded(
                     flex: 6,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          ncObj?.title ?? widget.simpleInitData.name,
-                          textScaler: TextScaler.linear(1.5),
-                          style: TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                        if (ncObj?.author != null)
-                          Row(
-                            children: [
-                              Icon(Icons.person, size: 20),
-                              SizedBox(width: 5),
-                              Text(
-                                ncObj?.author ?? "",
-                                textScaler: TextScaler.linear(1.1),
-                                style: TextStyle(fontWeight: FontWeight.bold),
-                              ),
-                            ],
-                          ),
-                        Row(
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Icon(Icons.book, size: 20),
-                            SizedBox(width: 5),
-                            Text(
-                              '${ncObj?.scrapperNCType.name}.${ncObj?.scrapperId}',
+                            Container(
+                              width: constraints.maxWidth - 10,
+                              child: Text(
+                                ncObj?.title ?? widget.simpleInitData.name,
+                                textScaler: TextScaler.linear(1.5),
+                                style: TextStyle(fontWeight: FontWeight.bold),
+                                softWrap: true,
+                                overflow: TextOverflow.visible,
+                              ),
                             ),
+                            if (ncObj?.author != null)
+                              Row(
+                                children: [
+                                  Icon(Icons.person, size: 20),
+                                  SizedBox(width: 5),
+                                  Container(
+                                    width: constraints.maxWidth - 10,
+                                    child: Text(
+                                      ncObj?.author ?? "",
+                                      textScaler: TextScaler.linear(1.1),
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                      softWrap: true,
+                                      overflow: TextOverflow.visible,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            Row(
+                              children: [
+                                Icon(Icons.book, size: 20),
+                                SizedBox(width: 5),
+                                Container(
+                                  width: constraints.maxWidth - 16,
+                                  child: Text(
+                                    '${ncObj?.scrapperNCType.name}.${ncObj?.scrapperId}',
+                                    softWrap: true,
+                                    overflow: TextOverflow.visible,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            if (ncObj?.status?.name != null)
+                              Row(
+                                children: [
+                                  Icon(Icons.edit, size: 20),
+                                  SizedBox(width: 5),
+                                  Text(ncObj?.status?.name ?? ""),
+                                ],
+                              ),
                           ],
-                        ),
-                        if (ncObj?.status?.name != null)
-                          Row(
-                            children: [
-                              Icon(Icons.edit, size: 20),
-                              SizedBox(width: 5),
-                              Text(ncObj?.status?.name ?? ""),
-                            ],
-                          ),
-                      ],
+                        );
+                      },
                     ),
                   ),
                 ],

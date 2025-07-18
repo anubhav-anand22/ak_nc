@@ -1,6 +1,8 @@
+import 'package:ak_nc/components/ProgressiveImage.dart';
 import 'package:ak_nc/utils/abstract_class/Scrapper.dart';
 import 'package:ak_nc/utils/models/chapter_obj.dart';
 import 'package:ak_nc/utils/scrappers/main.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -94,7 +96,7 @@ class _MangaViewerScreenState extends State<MangaViewerScreen> {
         scrappers[chapterObj.scrapperNCType]![chapterObj.scrapperId];
     String referer = "${scr?.baseUrl}/" ?? "https://google.com/";
     return Scaffold(
-      appBar: AppBar(title: Text(widget.chapObjList[widget.index].chapName)),
+      // appBar: AppBar(title: Text(widget.chapObjList[widget.index].chapName)),
       body: LayoutBuilder(
         builder: (context, container) {
           // return ListView(
@@ -207,23 +209,10 @@ class AspectRatioImage extends StatelessWidget {
           onTap: () {
             onTap(url);
           },
-          child: Image.network(
-            url,
-            headers: {
-              "User-Agent":
-                  'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36',
-              "Referer": referer,
-            },
-            width: constraints.maxWidth, // screen width
-            fit: BoxFit.fitWidth,
-            loadingBuilder: (context, child, loadingProgress) {
-              if (loadingProgress == null) return child;
-
-              final expected = loadingProgress.expectedTotalBytes ?? 1;
-              final loaded = loadingProgress.cumulativeBytesLoaded;
-
-              final progress = loaded / expected;
-
+          child: CachedNetworkImage(
+            imageUrl: url,
+            httpHeaders: {"Referer": referer},
+            progressIndicatorBuilder: (context, url, downloadProgress) {
               return Padding(
                 padding: EdgeInsetsGeometry.symmetric(
                   vertical: 100,
@@ -231,13 +220,52 @@ class AspectRatioImage extends StatelessWidget {
                 ),
                 child: Column(
                   children: [
-                    CircularProgressIndicator(value: progress),
-                    Text('${(progress * 100).toStringAsFixed(0)}%'),
+                    CircularProgressIndicator(value: downloadProgress.progress),
+                    Text(
+                      '${((downloadProgress.progress ?? 0) * 100).toStringAsFixed(0)}%',
+                    ),
                   ],
                 ),
               );
             },
+            errorWidget: (context, url, error) => Icon(Icons.error),
           ),
+          // child: ProgressiveImage(
+          //   url: url,
+          //   referer: referer, // optional
+          //   cache: true,
+          // ),
+          // child: Image.network(
+          //   url,
+          //   headers: {
+          //     "User-Agent":
+          //         'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36',
+          //     "Referer": referer,
+          //   },
+          //   width: constraints.maxWidth, // screen width
+          //   fit: BoxFit.fitWidth,
+          //   loadingBuilder: (context, child, loadingProgress) {
+          //     if (loadingProgress == null) return child;
+
+          //     final expected = loadingProgress.expectedTotalBytes ?? 1;
+          //     final loaded = loadingProgress.cumulativeBytesLoaded;
+
+          //     final progress = loaded / expected;
+
+          //     return Padding(
+          //       padding: EdgeInsetsGeometry.symmetric(
+          //         vertical: 100,
+          //         horizontal: 20,
+          //       ),
+          //       child: Column(
+          //         children: [
+          //           CircularProgressIndicator(value: progress),
+          //           Text('${(progress * 100).toStringAsFixed(0)}%'),
+          //         ],
+          //       ),
+          //     );
+          //   },
+          // ),
         );
       },
     );

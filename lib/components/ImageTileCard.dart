@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 class ImageTitleCard extends StatelessWidget {
@@ -34,11 +35,35 @@ class ImageTitleCard extends StatelessWidget {
                 flex: 8, // 90%
                 child: Hero(
                   tag: imageUrl,
-                  child: Image.network(
-                    imageUrl,
+                  child: CachedNetworkImage(
+                    imageUrl: imageUrl,
                     fit: BoxFit.cover,
                     width: double.infinity,
+                    progressIndicatorBuilder: (context, url, downloadProgress) {
+                      return Padding(
+                        padding: EdgeInsetsGeometry.symmetric(
+                          vertical: 100,
+                          horizontal: 20,
+                        ),
+                        child: Column(
+                          children: [
+                            CircularProgressIndicator(
+                              value: downloadProgress.progress,
+                            ),
+                            Text(
+                              '${((downloadProgress.progress ?? 0) * 100).toStringAsFixed(0)}%',
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                    errorWidget: (context, url, error) => Icon(Icons.error),
                   ),
+                  // child: Image.network(
+                  //   imageUrl,
+                  //   fit: BoxFit.cover,
+                  //   width: double.infinity,
+                  // ),
                 ),
               ),
               Expanded(
