@@ -5,6 +5,7 @@ import '../models/scrapper_basic_obj.dart';
 
 abstract class Scrapper {
   String get baseUrl;
+  String get thumbnail;
   String get scrapperId;
   String get scrapperDisplayName;
   MainNCTypes get type;
