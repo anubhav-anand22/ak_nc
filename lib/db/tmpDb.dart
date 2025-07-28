@@ -21,7 +21,16 @@ class ImgList extends Table {
   Set<Column> get primaryKey => {chapUrl};
 }
 
-@DriftDatabase(tables: [TodoItems, ImgList])
+class NovelParaList extends Table {
+  TextColumn get chapUrl => text()();
+  TextColumn get content => text()();
+  TextColumn get headerTitle => text()();
+
+  @override
+  Set<Column> get primaryKey => {chapUrl};
+}
+
+@DriftDatabase(tables: [TodoItems, ImgList, NovelParaList])
 class TmpDatabase extends _$TmpDatabase {
   // After generating code, this class needs to define a `schemaVersion` getter
   // and a constructor telling drift where the database should be stored.
@@ -29,7 +38,7 @@ class TmpDatabase extends _$TmpDatabase {
   TmpDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 6;
 
   Future<int> setImgList(String chapUrl, List<String> urlList) async {
     try {
@@ -63,6 +72,59 @@ class TmpDatabase extends _$TmpDatabase {
       return null;
     }
   }
+
+  Future<int> setNovelParaList(
+    String chapUrl,
+    List<String> paraList,
+    String headerTitle,
+  ) async {
+    try {
+      String paraListStr = jsonEncode(paraList);
+      return into(novelParaList).insertOnConflictUpdate(
+        NovelParaListCompanion(
+          chapUrl: Value(chapUrl),
+          content: Value(paraListStr),
+          headerTitle: Value(headerTitle),
+        ),
+      );
+    } catch (e) {
+      print(e);
+      return -1;
+    }
+  }
+
+  Future<(String?, List<String>?)> getNovelParaList(String chapUrl) async {
+    try {
+      final paraListObj = await (select(
+        novelParaList,
+      )..where((tbl) => tbl.chapUrl.equals(chapUrl))).getSingleOrNull();
+      if (paraListObj == null) {
+        return (null, null);
+      }
+      var paraList = jsonDecode(paraListObj.content);
+      if (paraList is List && paraList.every((e) => e is String)) {
+        List<String> urlListStr = List<String>.from(paraList);
+        return (paraListObj.headerTitle, urlListStr);
+      } else {
+        return (null, null);
+      }
+    } catch (e) {
+      print(e);
+      return (null, null);
+    }
+  }
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onUpgrade: (migrator, from, to) async {
+      // This deletes all old data — good for dev only
+      // await migrator.deleteTable(nctablename); // optional
+      await migrator.createAll();
+      if (from == 6) {
+        await migrator.addColumn(novelParaList, novelParaList.headerTitle);
+      }
+    },
+  );
 
   static QueryExecutor _openConnection() {
     return driftDatabase(
