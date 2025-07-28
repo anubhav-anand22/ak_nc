@@ -1,0 +1,458 @@
+import 'dart:async';
+
+import 'package:ak_nc/components/ProgressiveImage.dart';
+import 'package:ak_nc/components/TwoBtnRow.dart';
+import 'package:ak_nc/theme/app_theme_extension.dart';
+import 'package:ak_nc/utils/abstract_class/Scrapper.dart';
+import 'package:ak_nc/utils/helperClass/Throttler.dart';
+import 'package:ak_nc/utils/models/chapter_obj.dart';
+import 'package:ak_nc/utils/scrappers/main.dart';
+import 'package:battery_plus/battery_plus.dart';
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
+
+class NovelViewerScreen extends StatefulWidget {
+  final int index;
+  final bool isReversed;
+  final List<ChapterObj> chapObjList;
+
+  NovelViewerScreen({
+    required this.index,
+    required this.isReversed,
+    required this.chapObjList,
+  });
+
+  @override
+  State<NovelViewerScreen> createState() => _NovelViewerScreenState();
+}
+
+class _NovelViewerScreenState extends State<NovelViewerScreen> {
+  final Battery _battery = Battery();
+
+  late Timer _timer;
+  late StreamSubscription<BatteryState> _batteryStateSubscription;
+
+  final ValueNotifier<List<String>?> novelParaList = ValueNotifier([]);
+  final ValueNotifier<bool> isFetchingListData = ValueNotifier(true);
+  final ValueNotifier<int> selectedIndex = ValueNotifier(0);
+  final ValueNotifier<String> headerTitle = ValueNotifier("");
+  final ValueNotifier<(int, bool)> batteryStat = ValueNotifier((0, false));
+  final ValueNotifier<String> timeStr = ValueNotifier("");
+  final ValueNotifier<(double, double)> readProgress = ValueNotifier((
+    1.0,
+    0.0,
+  ));
+
+  final ScrollController _scrollController = ScrollController();
+
+  Future<void> loadParaList(int index) async {
+    try {
+      isFetchingListData.value = true;
+      ChapterObj chapterObj = widget.chapObjList[index];
+      var (
+        String? headerT,
+        List<String>? novelPara,
+      ) = await scrappers[chapterObj.scrapperNCType]![chapterObj.scrapperId]!
+          .getNovelParas(chapterObj.chapUrl);
+
+      if (novelPara == null) {
+        novelParaList.value = null;
+        return;
+      }
+
+      headerTitle.value = headerT ?? "";
+      novelParaList.value = novelPara;
+    } catch (e) {
+      print(e);
+    } finally {
+      isFetchingListData.value = false;
+    }
+  }
+
+  void next() async {
+    if (selectedIndex.value < (widget.chapObjList.length - 1)) {
+      selectedIndex.value = selectedIndex.value + 1;
+      isFetchingListData.value = true;
+      await loadParaList(selectedIndex.value);
+      _scrollController.animateTo(
+        0.0,
+        duration: Duration(microseconds: 300),
+        curve: Curves.easeInOut,
+      );
+    }
+  }
+
+  void previous() async {
+    if (selectedIndex.value > 1) {
+      selectedIndex.value = selectedIndex.value - 1;
+      isFetchingListData.value = true;
+      await loadParaList(selectedIndex.value);
+      _scrollController.animateTo(
+        0.0,
+        duration: Duration(microseconds: 300),
+        curve: Curves.easeInOut,
+      );
+    }
+  }
+
+  void showBottomSheet(String url, int index) {
+    showModalBottomSheet(
+      context: context,
+      builder: (BuildContext context) {
+        return Container(
+          padding: EdgeInsets.all(16),
+          height: 300,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                widget.chapObjList[selectedIndex.value].chapName,
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              ),
+              ListTile(
+                leading: Icon(Icons.share),
+                title: Text("Download"),
+                onTap: () {
+                  print("not implemented");
+                },
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  void loadBatteryData() async {
+    batteryStat.value = (
+      await _battery.batteryLevel,
+      await _battery.batteryState == BatteryState.charging,
+    );
+    _batteryStateSubscription = _battery.onBatteryStateChanged.listen((
+      BatteryState batteryState,
+    ) async {
+      batteryStat.value = (
+        await _battery.batteryLevel,
+        batteryState == BatteryState.charging,
+      );
+    });
+  }
+
+  void setTime() {
+    _timer = Timer.periodic(Duration(seconds: 1), (timer) {
+      final now = DateTime.now();
+      timeStr.value = DateFormat('hh:mm a').format(now);
+    });
+
+    final now = DateTime.now();
+    timeStr.value = DateFormat('hh:mm a').format(now);
+  }
+
+  void setReadingProgressVal() {
+    readProgress.value = (
+      _scrollController.position.maxScrollExtent,
+      _scrollController.position.pixels,
+    );
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    // Enter full screen
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    selectedIndex.value = widget.index;
+    headerTitle.value = widget.chapObjList[widget.index].chapName;
+    loadParaList(widget.index);
+    loadBatteryData();
+    setTime();
+    _scrollController.addListener(() {
+      setReadingProgressVal();
+    });
+  }
+
+  @override
+  void dispose() {
+    // Exit full screen
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    _timer.cancel();
+    _batteryStateSubscription.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // ChapterObj chapterObj = widget.chapObjList[widget.index];
+    // Scrapper? scr =
+    //     scrappers[chapterObj.scrapperNCType]![chapterObj.scrapperId];
+    // String referer = "${scr?.baseUrl}/" ?? "https://google.com/";
+    return Scaffold(
+      // appBar: AppBar(title: Text(widget.chapObjList[widget.index].chapName)),
+      body: LayoutBuilder(
+        builder: (context, container) {
+          return ValueListenableBuilder(
+            valueListenable: isFetchingListData,
+            builder: (isFetchingListDataCtx, isFetchingListDataValue, _) {
+              if (isFetchingListDataValue) {
+                return Container(
+                  width: container.maxWidth,
+                  height: container.maxWidth,
+                  child: Padding(
+                    padding: EdgeInsetsGeometry.all(20),
+                    child: Column(
+                      children: [
+                        CircularProgressIndicator(),
+                        Text('Loading image list'),
+                      ],
+                    ),
+                  ),
+                );
+              }
+              return ValueListenableBuilder(
+                valueListenable: novelParaList,
+                builder: (context, value, _) {
+                  if (value == null) {
+                    return Text("Unable to fetch image list");
+                  }
+                  return Column(
+                    children: [
+                      Expanded(
+                        child: ListView(
+                          controller: _scrollController,
+                          physics: BouncingScrollPhysics(),
+                          padding: const EdgeInsets.symmetric(
+                            vertical: 20,
+                            horizontal: 16,
+                          ),
+                          children: [
+                            // 🔼 Top widget
+                            Center(
+                              child: ValueListenableBuilder(
+                                valueListenable: headerTitle,
+                                builder: (context, value, _) {
+                                  return Text(
+                                    '📖 Chapter: $value',
+                                    style: TextStyle(
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
+                            SizedBox(height: 20),
+                            ValueListenableBuilder(
+                              valueListenable: selectedIndex,
+                              builder: (ctx, selectedIndex, _) {
+                                return ButtonRow(
+                                  button2Text: "Next",
+                                  button1Text: "Previous",
+                                  onButton1Tap: previous,
+                                  onButton2Tap: next,
+                                  isBtn1Show: selectedIndex > 0,
+                                  isBtn2Show:
+                                      selectedIndex <
+                                      widget.chapObjList.length - 1,
+                                );
+                              },
+                            ),
+                            SizedBox(height: 20),
+
+                            ...List.generate(value.length, (index) {
+                              return GestureDetector(
+                                onTap: () =>
+                                    showBottomSheet(value[index], index),
+                                child: Padding(
+                                  padding: const EdgeInsets.only(bottom: 12),
+                                  child: Text(
+                                    value[index],
+                                    style: TextStyle(fontSize: 16, height: 1.5),
+                                  ),
+                                ),
+                              );
+                            }),
+
+                            // // 🔁 Paragraphs as a list
+                            // ...value.mapIndexed((index, para) {
+                            //   return GestureDetector(
+                            //     onTap: () => showBottomSheet(para, index),
+                            //     child: Padding(
+                            //       padding: const EdgeInsets.only(bottom: 12),
+                            //       child: Text(
+                            //         para,
+                            //         style: TextStyle(fontSize: 16, height: 1.5),
+                            //       ),
+                            //     ),
+                            //   );
+                            // }),
+
+                            // 🔽 Bottom widget
+                            SizedBox(height: 30),
+                            Center(
+                              child: Text(
+                                '--- End of Chapter ---',
+                                style: TextStyle(color: Colors.grey),
+                              ),
+                            ),
+                            SizedBox(height: 30),
+                            // Row(children: [Container(child: Text("Next"))]),
+                            ValueListenableBuilder(
+                              valueListenable: selectedIndex,
+                              builder: (ctx, selectedIndex, _) {
+                                return ButtonRow(
+                                  button2Text: "Next",
+                                  button1Text: "Previous",
+                                  onButton1Tap: () {},
+                                  onButton2Tap: next,
+                                  isBtn1Show: selectedIndex > 0,
+                                  isBtn2Show:
+                                      selectedIndex <
+                                      widget.chapObjList.length - 1,
+                                );
+                              },
+                            ),
+
+                            SizedBox(height: 20),
+                          ],
+                        ),
+                      ),
+                      Container(
+                        // color: Colors.blue,
+                        padding: EdgeInsets.symmetric(
+                          vertical: 4,
+                          horizontal: 16,
+                        ),
+                        width: double.infinity,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            ValueListenableBuilder(
+                              valueListenable: batteryStat,
+                              builder: (ctx, batteryStat, _) {
+                                var (int bLevel, bool isCharging) = batteryStat;
+                                return Row(
+                                  children: [
+                                    Icon(
+                                      isCharging
+                                          ? Icons.battery_charging_full
+                                          : Icons.battery_full,
+                                      size: 14,
+                                    ),
+                                    Text(
+                                      "$bLevel%",
+                                      style: TextStyle(fontSize: 12),
+                                    ),
+                                  ],
+                                );
+                              },
+                            ),
+                            ValueListenableBuilder(
+                              valueListenable: readProgress,
+                              builder: (ctx, readProgress, _) {
+                                var (double total, double progress) =
+                                    readProgress;
+                                String val = "0%";
+                                if (progress > 0) {
+                                  val =
+                                      '${((progress / total) * 100).toStringAsFixed(1)}%';
+                                }
+                                return Text(
+                                  val,
+                                  style: TextStyle(fontSize: 12),
+                                );
+                                // return Text(
+                                //   `${progress / total}`,
+                                //   style: TextStyle(fontSize: 12),
+                                // );
+                              },
+                            ),
+                            ValueListenableBuilder(
+                              valueListenable: timeStr,
+                              builder: (ctx, timeStr, _) {
+                                return Text(
+                                  timeStr,
+                                  style: TextStyle(fontSize: 12),
+                                );
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  );
+
+                  // return ListView.builder(
+                  //   shrinkWrap: true,
+                  //   physics: BouncingScrollPhysics(),
+                  //   itemCount: value.length,
+                  //   itemBuilder: (context, index) {
+                  //     return GestureDetector(
+                  //       child: Text(value[index]),
+                  //       onTap: () {
+                  //         showBottomSheet(value[index], index);
+                  //       },
+                  //     );
+                  //     // return AspectRatioImage(
+                  //     //   url: value[index],
+                  //     //   referer: referer,
+                  //     //   onTap: showBottomSheet,
+                  //     // );
+                  //   },
+                  // );
+                },
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+}
+
+// class AspectRatioImage extends StatelessWidget {
+//   final String url;
+//   final String referer;
+//   final Function(String url) onTap;
+
+//   const AspectRatioImage({
+//     required this.url,
+//     required this.referer,
+//     required this.onTap,
+//     super.key,
+//   });
+
+//   @override
+//   Widget build(BuildContext context) {
+//     return LayoutBuilder(
+//       builder: (context, constraints) {
+//         return GestureDetector(
+//           onTap: () {
+//             onTap(url);
+//           },
+//           child: CachedNetworkImage(
+//             imageUrl: url,
+//             httpHeaders: {"Referer": referer},
+//             progressIndicatorBuilder: (context, url, downloadProgress) {
+//               return Padding(
+//                 padding: EdgeInsetsGeometry.symmetric(
+//                   vertical: 100,
+//                   horizontal: 20,
+//                 ),
+//                 child: Column(
+//                   children: [
+//                     CircularProgressIndicator(value: downloadProgress.progress),
+//                     Text(
+//                       '${((downloadProgress.progress ?? 0) * 100).toStringAsFixed(0)}%',
+//                     ),
+//                   ],
+//                 ),
+//               );
+//             },
+//             errorWidget: (context, url, error) => Icon(Icons.error),
+//           ),
+//         );
+//       },
+//     );
+//   }
+// }

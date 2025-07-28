@@ -1,10 +1,16 @@
+import 'dart:async';
+
 import 'package:ak_nc/components/ProgressiveImage.dart';
+import 'package:ak_nc/components/TwoBtnRow.dart';
 import 'package:ak_nc/utils/abstract_class/Scrapper.dart';
+import 'package:ak_nc/utils/helperClass/Throttler.dart';
 import 'package:ak_nc/utils/models/chapter_obj.dart';
 import 'package:ak_nc/utils/scrappers/main.dart';
+import 'package:battery_plus/battery_plus.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
 
 class MangaViewerScreen extends StatefulWidget {
   final int index;
@@ -22,13 +28,27 @@ class MangaViewerScreen extends StatefulWidget {
 }
 
 class _MangaViewerScreenState extends State<MangaViewerScreen> {
+  final Battery _battery = Battery();
+
+  late Timer _timer;
+  late StreamSubscription<BatteryState> _batteryStateSubscription;
+
   final ValueNotifier<List<String>?> mangaImgList = ValueNotifier([]);
   final ValueNotifier<bool> isFetchingListData = ValueNotifier(true);
+  final ValueNotifier<int> selectedIndex = ValueNotifier(0);
+  final ValueNotifier<(int, bool)> batteryStat = ValueNotifier((0, false));
+  final ValueNotifier<String> timeStr = ValueNotifier("");
+  final ValueNotifier<(double, double)> readProgress = ValueNotifier((
+    1.0,
+    0.0,
+  ));
 
-  void loadUrlList() async {
+  final ScrollController _scrollController = ScrollController();
+
+  Future<void> loadUrlList(int index) async {
     try {
       isFetchingListData.value = true;
-      ChapterObj chapterObj = widget.chapObjList[widget.index];
+      ChapterObj chapterObj = widget.chapObjList[index];
       List<String>? imgList =
           await scrappers[chapterObj.scrapperNCType]![chapterObj.scrapperId]!
               .getImageUrls(chapterObj.chapUrl);
@@ -74,18 +94,84 @@ class _MangaViewerScreenState extends State<MangaViewerScreen> {
     );
   }
 
+  void next() async {
+    if (selectedIndex.value < (widget.chapObjList.length - 1)) {
+      selectedIndex.value = selectedIndex.value + 1;
+      isFetchingListData.value = true;
+      await loadUrlList(selectedIndex.value);
+      _scrollController.animateTo(
+        0.0,
+        duration: Duration(microseconds: 300),
+        curve: Curves.easeInOut,
+      );
+    }
+  }
+
+  void previous() async {
+    if (selectedIndex.value > 1) {
+      selectedIndex.value = selectedIndex.value - 1;
+      isFetchingListData.value = true;
+      await loadUrlList(selectedIndex.value);
+      _scrollController.animateTo(
+        0.0,
+        duration: Duration(microseconds: 300),
+        curve: Curves.easeInOut,
+      );
+    }
+  }
+
+  void loadBatteryData() async {
+    batteryStat.value = (
+      await _battery.batteryLevel,
+      await _battery.batteryState == BatteryState.charging,
+    );
+    _batteryStateSubscription = _battery.onBatteryStateChanged.listen((
+      BatteryState batteryState,
+    ) async {
+      batteryStat.value = (
+        await _battery.batteryLevel,
+        batteryState == BatteryState.charging,
+      );
+    });
+  }
+
+  void setTime() {
+    _timer = Timer.periodic(Duration(seconds: 1), (timer) {
+      final now = DateTime.now();
+      timeStr.value = DateFormat('hh:mm a').format(now);
+    });
+
+    final now = DateTime.now();
+    timeStr.value = DateFormat('hh:mm a').format(now);
+  }
+
+  void setReadingProgressVal() {
+    readProgress.value = (
+      _scrollController.position.maxScrollExtent,
+      _scrollController.position.pixels,
+    );
+  }
+
   @override
   void initState() {
     super.initState();
     // Enter full screen
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-    loadUrlList();
+    loadUrlList(widget.index);
+    selectedIndex.value = widget.index;
+    loadBatteryData();
+    setTime();
+    _scrollController.addListener(() {
+      setReadingProgressVal();
+    });
   }
 
   @override
   void dispose() {
     // Exit full screen
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    _timer.cancel();
+    _batteryStateSubscription.cancel();
     super.dispose();
   }
 
@@ -99,50 +185,6 @@ class _MangaViewerScreenState extends State<MangaViewerScreen> {
       // appBar: AppBar(title: Text(widget.chapObjList[widget.index].chapName)),
       body: LayoutBuilder(
         builder: (context, container) {
-          // return ListView(
-          //   children: [
-          //     ValueListenableBuilder(
-          //       valueListenable: isFetchingListData,
-          //       builder: (isFetchingListDataCtx, isFetchingListDataValue, _) {
-          //         if (isFetchingListDataValue) {
-          //           return Container(
-          //             width: container.maxWidth,
-          //             height: container.maxWidth,
-          //             child: Padding(
-          //               padding: EdgeInsetsGeometry.all(20),
-          //               child: Column(
-          //                 children: [
-          //                   CircularProgressIndicator(),
-          //                   Text('Loading image list'),
-          //                 ],
-          //               ),
-          //             ),
-          //           );
-          //         }
-          //         return ValueListenableBuilder(
-          //           valueListenable: mangaImgList,
-          //           builder: (context, value, _) {
-          //             if (value == null) {
-          //               return Text("Unable to fetch image list");
-          //             }
-          //             return ListView.builder(
-          //               shrinkWrap: true,
-          //               physics: BouncingScrollPhysics(),
-          //               itemCount: value.length,
-          //               itemBuilder: (context, index) {
-          //                 return AspectRatioImage(
-          //                   url: value[index],
-          //                   referer: referer,
-          //                   onTap: showBottomSheet,
-          //                 );
-          //               },
-          //             );
-          //           },
-          //         );
-          //       },
-          //     ),
-          //   ],
-          // );
           return ValueListenableBuilder(
             valueListenable: isFetchingListData,
             builder: (isFetchingListDataCtx, isFetchingListDataValue, _) {
@@ -167,18 +209,132 @@ class _MangaViewerScreenState extends State<MangaViewerScreen> {
                   if (value == null) {
                     return Text("Unable to fetch image list");
                   }
-                  return ListView.builder(
-                    shrinkWrap: true,
-                    physics: BouncingScrollPhysics(),
-                    itemCount: value.length,
-                    itemBuilder: (context, index) {
-                      return AspectRatioImage(
-                        url: value[index],
-                        referer: referer,
-                        onTap: showBottomSheet,
-                      );
-                    },
+                  return Column(
+                    children: [
+                      Expanded(
+                        child: ListView(
+                          controller: _scrollController,
+
+                          children: [
+                            SizedBox(height: 20),
+                            ValueListenableBuilder(
+                              valueListenable: selectedIndex,
+                              builder: (ctx, selectedIndex, _) {
+                                return ButtonRow(
+                                  button2Text: "Next",
+                                  button1Text: "Previous",
+                                  onButton1Tap: previous,
+                                  onButton2Tap: next,
+                                  isBtn1Show: selectedIndex > 0,
+                                  isBtn2Show:
+                                      selectedIndex <
+                                      widget.chapObjList.length - 1,
+                                );
+                              },
+                            ),
+                            SizedBox(height: 20),
+                            ...List.generate(value.length, (index) {
+                              return AspectRatioImage(
+                                url: value[index],
+                                referer: referer,
+                                onTap: showBottomSheet,
+                              );
+                            }),
+                            ValueListenableBuilder(
+                              valueListenable: selectedIndex,
+                              builder: (ctx, selectedIndex, _) {
+                                return ButtonRow(
+                                  button2Text: "Next",
+                                  button1Text: "Previous",
+                                  onButton1Tap: previous,
+                                  onButton2Tap: next,
+                                  isBtn1Show: selectedIndex > 0,
+                                  isBtn2Show:
+                                      selectedIndex <
+                                      widget.chapObjList.length - 1,
+                                );
+                              },
+                            ),
+                            SizedBox(height: 20),
+                          ],
+                        ),
+                      ),
+                      Container(
+                        // color: Colors.blue,
+                        padding: EdgeInsets.symmetric(
+                          vertical: 4,
+                          horizontal: 16,
+                        ),
+                        width: double.infinity,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            ValueListenableBuilder(
+                              valueListenable: batteryStat,
+                              builder: (ctx, batteryStat, _) {
+                                var (int bLevel, bool isCharging) = batteryStat;
+                                return Row(
+                                  children: [
+                                    Icon(
+                                      isCharging
+                                          ? Icons.battery_charging_full
+                                          : Icons.battery_full,
+                                      size: 14,
+                                    ),
+                                    Text(
+                                      "$bLevel%",
+                                      style: TextStyle(fontSize: 12),
+                                    ),
+                                  ],
+                                );
+                              },
+                            ),
+                            ValueListenableBuilder(
+                              valueListenable: readProgress,
+                              builder: (ctx, readProgress, _) {
+                                var (double total, double progress) =
+                                    readProgress;
+                                String val = "0%";
+                                if (progress > 0) {
+                                  val =
+                                      '${((progress / total) * 100).toStringAsFixed(1)}%';
+                                }
+                                return Text(
+                                  val,
+                                  style: TextStyle(fontSize: 12),
+                                );
+                                // return Text(
+                                //   `${progress / total}`,
+                                //   style: TextStyle(fontSize: 12),
+                                // );
+                              },
+                            ),
+                            ValueListenableBuilder(
+                              valueListenable: timeStr,
+                              builder: (ctx, timeStr, _) {
+                                return Text(
+                                  timeStr,
+                                  style: TextStyle(fontSize: 12),
+                                );
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   );
+                  // return ListView.builder(
+                  //   shrinkWrap: true,
+                  //   physics: BouncingScrollPhysics(),
+                  //   itemCount: value.length,
+                  //   itemBuilder: (context, index) {
+                  //     return AspectRatioImage(
+                  //       url: value[index],
+                  //       referer: referer,
+                  //       onTap: showBottomSheet,
+                  //     );
+                  //   },
+                  // );
                 },
               );
             },
