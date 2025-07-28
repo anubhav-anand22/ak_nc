@@ -151,6 +151,62 @@ class CN_Class implements Scrapper {
 
     return scrappedItems;
   }
+
+  @override
+  Future<(String?, List<String>?)> getNovelParas(String url) async {
+    var (String? dbHeaderTitle, List<String>? dbParaList) =
+        await DatabaseProvider.tmpDatabase.getNovelParaList(url);
+
+    // print(dbParaList != null && dbParaList.isNotEmpty);
+    // print(dbParaList);
+
+    if (dbParaList != null && dbHeaderTitle != null && dbParaList.isNotEmpty) {
+      // (String?, List<String>?) [a,b] = dbParaListData;
+      print(
+        "--------------------------------------------------------------------------------- chche hit (novel para list) -------------------",
+      );
+      return (dbHeaderTitle, dbParaList);
+    }
+
+    final uri = Uri.parse(url);
+    var res = await http.get(
+      uri,
+      headers: {
+        "User-Agent":
+            'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36',
+      },
+    );
+
+    print(res.statusCode);
+
+    if (res.statusCode >= 300) {
+      throw Exception("Novel read full http error code : ${res.statusCode}");
+    }
+
+    Document document = html_parser.parse(res.body);
+
+    List<Element> paras = document.querySelectorAll("#chr-content p");
+
+    List<String> paraList = [];
+
+    String headerTitle =
+        document.querySelector("#chr-content h3")?.text.trim() ?? "";
+
+    for (var para in paras) {
+      String txt = para.text.trim();
+      if (txt.isNotEmpty) {
+        paraList.add(txt);
+      }
+    }
+
+    await DatabaseProvider.tmpDatabase.setNovelParaList(
+      url,
+      paraList,
+      headerTitle,
+    );
+
+    return (headerTitle, paraList);
+  }
 }
 
 Future<ScrapperInfoReturnObj> getLatestInfoPageDataHelperFn(

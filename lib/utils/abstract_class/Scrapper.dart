@@ -13,5 +13,5 @@ abstract class Scrapper {
   Future<List<Scrapper_basic_obj>> search(String query);
   Future<ScrapperInfoReturnObj> getInfoPageData(String url, bool isLatest);
   Future<List<String>?> getImageUrls(String url);
-  // Future<List<Scrapper_basic_obj>> getInfoPageData(String url);
+  Future<(String?, List<String>?)> getNovelParas(String url);
 }

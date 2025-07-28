@@ -228,6 +228,12 @@ class CN_Class implements Scrapper {
       return null;
     }
   }
+
+  @override
+  Future<(String?, List<String>?)> getNovelParas(String url) {
+    // TODO: implement getNovelParas
+    throw UnimplementedError();
+  }
 }
 
 Future<ScrapperInfoReturnObj> getLatestInfoPageDataHelperFn(
