@@ -1,4 +1,5 @@
 import 'package:ak_nc/db/db.dart';
+import 'package:ak_nc/screens/history_screen.dart';
 import 'package:ak_nc/screens/update_screen.dart';
 import 'package:ak_nc/theme/app_colors.dart';
 import 'package:ak_nc/theme/app_theme_extension.dart';
@@ -87,6 +88,7 @@ class _BottomTabNavigationState extends State<BottomTabNavigation> {
   final List<Widget> _screens = [
     HomeScreen(),
     UpdateScreen(),
+    HistoryScreen(),
     ExploreScreen(),
     SettingScreen(),
   ];
@@ -110,6 +112,7 @@ class _BottomTabNavigationState extends State<BottomTabNavigation> {
         items: [
           BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Home'),
           BottomNavigationBarItem(icon: Icon(Icons.refresh), label: 'Update'),
+          BottomNavigationBarItem(icon: Icon(Icons.history), label: 'History'),
           BottomNavigationBarItem(icon: Icon(Icons.explore), label: 'Explore'),
           BottomNavigationBarItem(
             icon: Icon(Icons.settings),
