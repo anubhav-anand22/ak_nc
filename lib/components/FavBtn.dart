@@ -1,3 +1,4 @@
+import 'package:ak_nc/utils/helperFn/showConfirmationDialog.dart';
 import 'package:flutter/material.dart';
 
 class FavBtn extends StatefulWidget {
@@ -17,8 +18,17 @@ class FavBtn extends StatefulWidget {
 }
 
 class _FavBtnState extends State<FavBtn> {
-  void _onPressed() {
+  void _onPressed() async {
     bool newVal = !widget.isFav.value;
+
+    if (newVal == false) {
+      final confirmed = await showConfirmationDialog(context: context);
+
+      print(confirmed);
+
+      if (confirmed == false) return;
+    }
+
     widget.isFav.value = newVal;
     widget.onChange(newVal);
   }
