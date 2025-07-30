@@ -9,7 +9,15 @@ import 'package:flutter/material.dart';
 
 class NCMainItem extends StatefulWidget {
   final NCObj ncObj;
-  const NCMainItem({super.key, required this.ncObj});
+  final int? totalChaps;
+  final int? totalDownloadedChaps;
+
+  const NCMainItem({
+    super.key,
+    required this.ncObj,
+    this.totalChaps,
+    this.totalDownloadedChaps,
+  });
 
   @override
   State<NCMainItem> createState() => _NCMainItemState();
@@ -56,11 +64,20 @@ class _NCMainItemState extends State<NCMainItem> {
                   style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
                   // textAlign: TextAlign.justify,
                   softWrap: true,
+                  overflow: TextOverflow.ellipsis,
                 ),
                 //SubText
                 Text(
-                  widget.ncObj.scrapperId.trim(),
+                  widget.ncObj.author ?? "",
                   style: TextStyle(fontSize: 10),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                Text(
+                  widget.ncObj.scrapperId,
+                  style: TextStyle(fontSize: 10),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ],
             ),
@@ -68,16 +85,78 @@ class _NCMainItemState extends State<NCMainItem> {
           Positioned(
             top: 5,
             left: 5,
-            child: Container(
-              padding: EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-              decoration: BoxDecoration(
-                color: appColors.primary, // background color
-                borderRadius: BorderRadius.circular(4), // rounded corners
-              ),
-              child: Text(
-                widget.ncObj.scrapperNCType == MainNCTypes.COMIC ? "C" : "N",
-                style: TextStyle(color: appColors.primaryTxt),
-              ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: appColors.primary,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: Row(
+                    children: [
+                      Text(
+                        widget.ncObj.scrapperNCType == MainNCTypes.COMIC
+                            ? "COMIC"
+                            : "NOVEL",
+                        style: TextStyle(
+                          color: appColors.primaryTxt,
+                          fontSize: 10,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                SizedBox(height: 3),
+                (widget.totalChaps ?? 0) > 0
+                    ? Container(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 4,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: appColors.primary,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Row(
+                          children: [
+                            Text(
+                              'C:${widget.totalChaps.toString()}',
+                              style: TextStyle(
+                                color: appColors.primaryTxt,
+                                fontSize: 10,
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                    : SizedBox.shrink(),
+                SizedBox(height: 3),
+                (widget.totalDownloadedChaps ?? 0) > 0
+                    ? Container(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 4,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: appColors.primary,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Row(
+                          children: [
+                            Text(
+                              'D:${widget.totalDownloadedChaps.toString()}',
+                              style: TextStyle(
+                                color: appColors.primaryTxt,
+                                fontSize: 10,
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                    : SizedBox.shrink(),
+              ],
             ),
           ),
         ],
