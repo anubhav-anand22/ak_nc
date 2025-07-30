@@ -165,7 +165,11 @@ class CN_Class implements Scrapper {
         '--------------------------------- getting date isLatest from db: $isLatest',
       );
       List<ChapterObj> chapObjList = await db.getChapterList(ncDbObj.NCId);
-      return ScrapperInfoReturnObj(ncObj: ncDbObj, chapObjList: chapObjList);
+      return ScrapperInfoReturnObj(
+        ncObj: ncDbObj,
+        chapObjList: chapObjList,
+        latestChaps: [],
+      );
     }
   }
 
@@ -303,6 +307,7 @@ Future<ScrapperInfoReturnObj> getLatestInfoPageDataHelperFn(
   int chapSortNumMut = chapElList.length;
 
   List<ChapterObj> chapObjList = [];
+  List<ChapterObj> latestChapObjList = [];
 
   for (var chapEl in chapElList) {
     Element? aEl = chapEl.querySelector("a");
@@ -330,24 +335,32 @@ Future<ScrapperInfoReturnObj> getLatestInfoPageDataHelperFn(
       releaseDate = DateTime.fromMillisecondsSinceEpoch(epochMillis);
     }
 
-    chapObjList.add(
-      ChapterObj(
-        chapUrl: chapUrl,
-        chapName: chapName,
-        chapId: chapId,
-        chapSortNum: chapSortNum,
-        NCId: url,
-        isDownloaded: false,
-        progress: 0,
-        scrapperId: _id,
-        scrapperNCType: _type,
-        providerName: providerName,
-        releaseDate: releaseDate,
-      ),
+    var chapObj = ChapterObj(
+      chapUrl: chapUrl,
+      chapName: chapName,
+      chapId: chapId,
+      chapSortNum: chapSortNum,
+      NCId: url,
+      isDownloaded: false,
+      progress: 0,
+      scrapperId: _id,
+      scrapperNCType: _type,
+      providerName: providerName,
+      releaseDate: releaseDate,
     );
+
+    if (!(await db.doesCapExists(chapId))) {
+      latestChapObjList.add(chapObj);
+    }
+
+    chapObjList.add(chapObj);
   }
 
   db.insertChapterList(chapObjList);
 
-  return ScrapperInfoReturnObj(chapObjList: chapObjList, ncObj: ncObj);
+  return ScrapperInfoReturnObj(
+    chapObjList: chapObjList,
+    ncObj: ncObj,
+    latestChaps: latestChapObjList,
+  );
 }
