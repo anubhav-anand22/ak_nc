@@ -1,7 +1,9 @@
+import 'package:ak_nc/utils/converter/ListConverter.dart';
 import 'package:ak_nc/utils/enum/MainNCTypes.dart';
 import 'package:ak_nc/utils/enum/NCStatus.dart';
 import 'package:ak_nc/utils/models/chapter_obj.dart';
 import 'package:ak_nc/utils/models/nc_obj.dart';
+import 'package:ak_nc/utils/models/update_nc_obj.dart';
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:path_provider/path_provider.dart';
@@ -56,7 +58,27 @@ class ChapTable extends Table {
   Set<Column> get primaryKey => {chapId};
 }
 
-@DriftDatabase(tables: [TodoItems, ChapTable, NCTable])
+class UpdateNCTable extends Table {
+  IntColumn get position => integer()();
+  TextColumn get NCId => text()();
+  TextColumn get NCInfoPageLink => text()();
+  TextColumn get thumbnail => text()();
+  TextColumn get title => text()();
+  TextColumn get scrapperId => text()();
+  TextColumn get scrapperNCType => textEnum<MainNCTypes>()();
+  TextColumn get newChapList => text().map(
+    ListConverter<UpdateChapObj>(
+      fromJson: (json) => UpdateChapObj.fromJson(json),
+      toJson: (UpdateChapObj value) => value.toJson(),
+    ),
+  )();
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {NCId};
+}
+
+@DriftDatabase(tables: [TodoItems, ChapTable, NCTable, UpdateNCTable])
 class AppDatabase extends _$AppDatabase {
   // After generating code, this class needs to define a `schemaVersion` getter
   // and a constructor telling drift where the database should be stored.
@@ -64,7 +86,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   // --------------------------------[NC START]--------------------------------------------------
 
@@ -142,9 +164,11 @@ class AppDatabase extends _$AppDatabase {
   Future<NCObj?> getNC(String NCId) async {
     try {
       print("getting nc data");
-      final ncTableObj = await (select(
-        nCTable,
-      )..where((tbl) => tbl.NCId.equals(NCId))).getSingleOrNull();
+      final ncTableObj =
+          await (select(nCTable)
+                ..where((tbl) => tbl.NCId.equals(NCId))
+                ..limit(1))
+              .getSingleOrNull();
       if (ncTableObj == null) {
         return null;
       }
@@ -262,9 +286,11 @@ class AppDatabase extends _$AppDatabase {
   }
 
   Future<ChapterObj?> getChapter(String chapId) async {
-    final chapTableObj = await (select(
-      chapTable,
-    )..where((tbl) => tbl.chapId.equals(chapId))).getSingleOrNull();
+    final chapTableObj =
+        await (select(chapTable)
+              ..where((tbl) => tbl.chapId.equals(chapId))
+              ..limit(1))
+            .getSingleOrNull();
     if (chapTableObj == null) {
       return null;
     }
@@ -283,7 +309,126 @@ class AppDatabase extends _$AppDatabase {
     );
   }
 
+  Future<bool> doesCapExists(String chapId) async {
+    return (await ((select(chapTable)
+                ..where((tbl) => tbl.chapId.equals(chapId)))
+              ..limit(1))
+            .getSingleOrNull()) !=
+        null;
+  }
+
   // --------------------------------[CHAP END]--------------------------------------------------
+
+  // --------------------------------[UPDATE NC START]--------------------------------------------------
+
+  Future<UpdateNcObj> insertUpdateNCObj(UpdateNcObj updateNcObj) async {
+    final updateNcObjFromDb =
+        await (select(updateNCTable)
+              ..orderBy([
+                (t) => OrderingTerm(
+                  expression: t.position,
+                  mode: OrderingMode.desc,
+                ),
+              ])
+              ..limit(1))
+            .getSingleOrNull();
+
+    int position = (updateNcObjFromDb?.position ?? 0) + 1;
+
+    await into(updateNCTable).insert(
+      UpdateNCTableCompanion(
+        NCId: Value(updateNcObj.NCId),
+        NCInfoPageLink: Value(updateNcObj.NCInfoPageLink),
+        createdAt: Value(updateNcObj.createdAt),
+        newChapList: Value(updateNcObj.newChapList),
+        scrapperId: Value(updateNcObj.scrapperId),
+        scrapperNCType: Value(updateNcObj.scrapperNCType),
+        thumbnail: Value(updateNcObj.thumbnail),
+        title: Value(updateNcObj.title),
+        position: Value(position),
+      ),
+      mode: InsertMode.insertOrReplace,
+    );
+
+    return UpdateNcObj(
+      position,
+      updateNcObj.NCId,
+      updateNcObj.NCInfoPageLink,
+      updateNcObj.thumbnail,
+      updateNcObj.title,
+      updateNcObj.scrapperId,
+      updateNcObj.scrapperNCType,
+      updateNcObj.newChapList,
+      updateNcObj.createdAt,
+    );
+  }
+
+  // Future<void> insertUpdateNCObjList(List<UpdateNcObj> list) async {
+  //   final updateNcObjList = list.map((updateNcObj) {
+  //     return UpdateNCTableCompanion(
+  //       NCId: Value(updateNcObj.NCId),
+  //       NCInfoPageLink: Value(updateNcObj.NCInfoPageLink),
+  //       createdAt: Value(updateNcObj.createdAt),
+  //       newChapList: Value(updateNcObj.newChapList),
+  //       scrapperId: Value(updateNcObj.scrapperId),
+  //       scrapperNCType: Value(updateNcObj.scrapperNCType),
+  //       thumbnail: Value(updateNcObj.thumbnail),
+  //       title: Value(updateNcObj.title),
+  //     );
+  //   }).toList();
+
+  //   await batch((batch) {
+  //     batch.insertAll(
+  //       updateNCTable,
+  //       updateNcObjList,
+  //       mode: InsertMode.insertOrReplace,
+  //     );
+  //   });
+  // }
+
+  Future<List<UpdateNcObj>> getUpdateNCObjList() async {
+    // final rows = await select(chapTable).get();
+    final rows = await (select(
+      updateNCTable,
+    )).get();
+    return rows.map((updateNcObj) {
+      return UpdateNcObj(
+        updateNcObj.position,
+        updateNcObj.NCId,
+        updateNcObj.NCInfoPageLink,
+        updateNcObj.thumbnail,
+        updateNcObj.title,
+        updateNcObj.scrapperId,
+        updateNcObj.scrapperNCType,
+        updateNcObj.newChapList,
+        updateNcObj.createdAt,
+      );
+    }).toList();
+  }
+
+  Future<UpdateNcObj?> getUpdateNCObj(String NCId) async {
+    final updateNcObj =
+        await (select(updateNCTable)
+              ..where((tbl) => tbl.NCId.equals(NCId))
+              ..limit(1))
+            .getSingleOrNull();
+    if (updateNcObj == null) {
+      return null;
+    }
+    return UpdateNcObj(
+      updateNcObj.position,
+      updateNcObj.NCId,
+      updateNcObj.NCInfoPageLink,
+      updateNcObj.thumbnail,
+      updateNcObj.title,
+      updateNcObj.scrapperId,
+      updateNcObj.scrapperNCType,
+      updateNcObj.newChapList,
+      updateNcObj.createdAt,
+    );
+  }
+
+  // --------------------------------[UPDATE NC END]--------------------------------------------------
 
   // Future<int> insertChapterList(List<ChapterObj> list) {
   //   if (list.isEmpty) {
