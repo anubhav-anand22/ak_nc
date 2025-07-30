@@ -1884,12 +1884,603 @@ class ChapTableCompanion extends UpdateCompanion<ChapTableData> {
   }
 }
 
+class $UpdateNCTableTable extends UpdateNCTable
+    with TableInfo<$UpdateNCTableTable, UpdateNCTableData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $UpdateNCTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _positionMeta = const VerificationMeta(
+    'position',
+  );
+  @override
+  late final GeneratedColumn<int> position = GeneratedColumn<int>(
+    'position',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _NCIdMeta = const VerificationMeta('NCId');
+  @override
+  late final GeneratedColumn<String> NCId = GeneratedColumn<String>(
+    'n_c_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _NCInfoPageLinkMeta = const VerificationMeta(
+    'NCInfoPageLink',
+  );
+  @override
+  late final GeneratedColumn<String> NCInfoPageLink = GeneratedColumn<String>(
+    'n_c_info_page_link',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _thumbnailMeta = const VerificationMeta(
+    'thumbnail',
+  );
+  @override
+  late final GeneratedColumn<String> thumbnail = GeneratedColumn<String>(
+    'thumbnail',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _scrapperIdMeta = const VerificationMeta(
+    'scrapperId',
+  );
+  @override
+  late final GeneratedColumn<String> scrapperId = GeneratedColumn<String>(
+    'scrapper_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<MainNCTypes, String>
+  scrapperNCType = GeneratedColumn<String>(
+    'scrapper_n_c_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  ).withConverter<MainNCTypes>($UpdateNCTableTable.$converterscrapperNCType);
+  @override
+  late final GeneratedColumnWithTypeConverter<List<UpdateChapObj>, String>
+  newChapList =
+      GeneratedColumn<String>(
+        'new_chap_list',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<List<UpdateChapObj>>(
+        $UpdateNCTableTable.$converternewChapList,
+      );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    position,
+    NCId,
+    NCInfoPageLink,
+    thumbnail,
+    title,
+    scrapperId,
+    scrapperNCType,
+    newChapList,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'update_n_c_table';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<UpdateNCTableData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('position')) {
+      context.handle(
+        _positionMeta,
+        position.isAcceptableOrUnknown(data['position']!, _positionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_positionMeta);
+    }
+    if (data.containsKey('n_c_id')) {
+      context.handle(
+        _NCIdMeta,
+        NCId.isAcceptableOrUnknown(data['n_c_id']!, _NCIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_NCIdMeta);
+    }
+    if (data.containsKey('n_c_info_page_link')) {
+      context.handle(
+        _NCInfoPageLinkMeta,
+        NCInfoPageLink.isAcceptableOrUnknown(
+          data['n_c_info_page_link']!,
+          _NCInfoPageLinkMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_NCInfoPageLinkMeta);
+    }
+    if (data.containsKey('thumbnail')) {
+      context.handle(
+        _thumbnailMeta,
+        thumbnail.isAcceptableOrUnknown(data['thumbnail']!, _thumbnailMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_thumbnailMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('scrapper_id')) {
+      context.handle(
+        _scrapperIdMeta,
+        scrapperId.isAcceptableOrUnknown(data['scrapper_id']!, _scrapperIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_scrapperIdMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {NCId};
+  @override
+  UpdateNCTableData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return UpdateNCTableData(
+      position: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}position'],
+      )!,
+      NCId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}n_c_id'],
+      )!,
+      NCInfoPageLink: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}n_c_info_page_link'],
+      )!,
+      thumbnail: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}thumbnail'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      scrapperId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}scrapper_id'],
+      )!,
+      scrapperNCType: $UpdateNCTableTable.$converterscrapperNCType.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}scrapper_n_c_type'],
+        )!,
+      ),
+      newChapList: $UpdateNCTableTable.$converternewChapList.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}new_chap_list'],
+        )!,
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $UpdateNCTableTable createAlias(String alias) {
+    return $UpdateNCTableTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<MainNCTypes, String, String>
+  $converterscrapperNCType = const EnumNameConverter<MainNCTypes>(
+    MainNCTypes.values,
+  );
+  static TypeConverter<List<UpdateChapObj>, String> $converternewChapList =
+      ListConverter<UpdateChapObj>(
+        fromJson: (json) => UpdateChapObj.fromJson(json),
+        toJson: (UpdateChapObj value) => value.toJson(),
+      );
+}
+
+class UpdateNCTableData extends DataClass
+    implements Insertable<UpdateNCTableData> {
+  final int position;
+  final String NCId;
+  final String NCInfoPageLink;
+  final String thumbnail;
+  final String title;
+  final String scrapperId;
+  final MainNCTypes scrapperNCType;
+  final List<UpdateChapObj> newChapList;
+  final DateTime createdAt;
+  const UpdateNCTableData({
+    required this.position,
+    required this.NCId,
+    required this.NCInfoPageLink,
+    required this.thumbnail,
+    required this.title,
+    required this.scrapperId,
+    required this.scrapperNCType,
+    required this.newChapList,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['position'] = Variable<int>(position);
+    map['n_c_id'] = Variable<String>(NCId);
+    map['n_c_info_page_link'] = Variable<String>(NCInfoPageLink);
+    map['thumbnail'] = Variable<String>(thumbnail);
+    map['title'] = Variable<String>(title);
+    map['scrapper_id'] = Variable<String>(scrapperId);
+    {
+      map['scrapper_n_c_type'] = Variable<String>(
+        $UpdateNCTableTable.$converterscrapperNCType.toSql(scrapperNCType),
+      );
+    }
+    {
+      map['new_chap_list'] = Variable<String>(
+        $UpdateNCTableTable.$converternewChapList.toSql(newChapList),
+      );
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  UpdateNCTableCompanion toCompanion(bool nullToAbsent) {
+    return UpdateNCTableCompanion(
+      position: Value(position),
+      NCId: Value(NCId),
+      NCInfoPageLink: Value(NCInfoPageLink),
+      thumbnail: Value(thumbnail),
+      title: Value(title),
+      scrapperId: Value(scrapperId),
+      scrapperNCType: Value(scrapperNCType),
+      newChapList: Value(newChapList),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory UpdateNCTableData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return UpdateNCTableData(
+      position: serializer.fromJson<int>(json['position']),
+      NCId: serializer.fromJson<String>(json['NCId']),
+      NCInfoPageLink: serializer.fromJson<String>(json['NCInfoPageLink']),
+      thumbnail: serializer.fromJson<String>(json['thumbnail']),
+      title: serializer.fromJson<String>(json['title']),
+      scrapperId: serializer.fromJson<String>(json['scrapperId']),
+      scrapperNCType: $UpdateNCTableTable.$converterscrapperNCType.fromJson(
+        serializer.fromJson<String>(json['scrapperNCType']),
+      ),
+      newChapList: serializer.fromJson<List<UpdateChapObj>>(
+        json['newChapList'],
+      ),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'position': serializer.toJson<int>(position),
+      'NCId': serializer.toJson<String>(NCId),
+      'NCInfoPageLink': serializer.toJson<String>(NCInfoPageLink),
+      'thumbnail': serializer.toJson<String>(thumbnail),
+      'title': serializer.toJson<String>(title),
+      'scrapperId': serializer.toJson<String>(scrapperId),
+      'scrapperNCType': serializer.toJson<String>(
+        $UpdateNCTableTable.$converterscrapperNCType.toJson(scrapperNCType),
+      ),
+      'newChapList': serializer.toJson<List<UpdateChapObj>>(newChapList),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  UpdateNCTableData copyWith({
+    int? position,
+    String? NCId,
+    String? NCInfoPageLink,
+    String? thumbnail,
+    String? title,
+    String? scrapperId,
+    MainNCTypes? scrapperNCType,
+    List<UpdateChapObj>? newChapList,
+    DateTime? createdAt,
+  }) => UpdateNCTableData(
+    position: position ?? this.position,
+    NCId: NCId ?? this.NCId,
+    NCInfoPageLink: NCInfoPageLink ?? this.NCInfoPageLink,
+    thumbnail: thumbnail ?? this.thumbnail,
+    title: title ?? this.title,
+    scrapperId: scrapperId ?? this.scrapperId,
+    scrapperNCType: scrapperNCType ?? this.scrapperNCType,
+    newChapList: newChapList ?? this.newChapList,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  UpdateNCTableData copyWithCompanion(UpdateNCTableCompanion data) {
+    return UpdateNCTableData(
+      position: data.position.present ? data.position.value : this.position,
+      NCId: data.NCId.present ? data.NCId.value : this.NCId,
+      NCInfoPageLink: data.NCInfoPageLink.present
+          ? data.NCInfoPageLink.value
+          : this.NCInfoPageLink,
+      thumbnail: data.thumbnail.present ? data.thumbnail.value : this.thumbnail,
+      title: data.title.present ? data.title.value : this.title,
+      scrapperId: data.scrapperId.present
+          ? data.scrapperId.value
+          : this.scrapperId,
+      scrapperNCType: data.scrapperNCType.present
+          ? data.scrapperNCType.value
+          : this.scrapperNCType,
+      newChapList: data.newChapList.present
+          ? data.newChapList.value
+          : this.newChapList,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('UpdateNCTableData(')
+          ..write('position: $position, ')
+          ..write('NCId: $NCId, ')
+          ..write('NCInfoPageLink: $NCInfoPageLink, ')
+          ..write('thumbnail: $thumbnail, ')
+          ..write('title: $title, ')
+          ..write('scrapperId: $scrapperId, ')
+          ..write('scrapperNCType: $scrapperNCType, ')
+          ..write('newChapList: $newChapList, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    position,
+    NCId,
+    NCInfoPageLink,
+    thumbnail,
+    title,
+    scrapperId,
+    scrapperNCType,
+    newChapList,
+    createdAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is UpdateNCTableData &&
+          other.position == this.position &&
+          other.NCId == this.NCId &&
+          other.NCInfoPageLink == this.NCInfoPageLink &&
+          other.thumbnail == this.thumbnail &&
+          other.title == this.title &&
+          other.scrapperId == this.scrapperId &&
+          other.scrapperNCType == this.scrapperNCType &&
+          other.newChapList == this.newChapList &&
+          other.createdAt == this.createdAt);
+}
+
+class UpdateNCTableCompanion extends UpdateCompanion<UpdateNCTableData> {
+  final Value<int> position;
+  final Value<String> NCId;
+  final Value<String> NCInfoPageLink;
+  final Value<String> thumbnail;
+  final Value<String> title;
+  final Value<String> scrapperId;
+  final Value<MainNCTypes> scrapperNCType;
+  final Value<List<UpdateChapObj>> newChapList;
+  final Value<DateTime> createdAt;
+  final Value<int> rowid;
+  const UpdateNCTableCompanion({
+    this.position = const Value.absent(),
+    this.NCId = const Value.absent(),
+    this.NCInfoPageLink = const Value.absent(),
+    this.thumbnail = const Value.absent(),
+    this.title = const Value.absent(),
+    this.scrapperId = const Value.absent(),
+    this.scrapperNCType = const Value.absent(),
+    this.newChapList = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  UpdateNCTableCompanion.insert({
+    required int position,
+    required String NCId,
+    required String NCInfoPageLink,
+    required String thumbnail,
+    required String title,
+    required String scrapperId,
+    required MainNCTypes scrapperNCType,
+    required List<UpdateChapObj> newChapList,
+    required DateTime createdAt,
+    this.rowid = const Value.absent(),
+  }) : position = Value(position),
+       NCId = Value(NCId),
+       NCInfoPageLink = Value(NCInfoPageLink),
+       thumbnail = Value(thumbnail),
+       title = Value(title),
+       scrapperId = Value(scrapperId),
+       scrapperNCType = Value(scrapperNCType),
+       newChapList = Value(newChapList),
+       createdAt = Value(createdAt);
+  static Insertable<UpdateNCTableData> custom({
+    Expression<int>? position,
+    Expression<String>? NCId,
+    Expression<String>? NCInfoPageLink,
+    Expression<String>? thumbnail,
+    Expression<String>? title,
+    Expression<String>? scrapperId,
+    Expression<String>? scrapperNCType,
+    Expression<String>? newChapList,
+    Expression<DateTime>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (position != null) 'position': position,
+      if (NCId != null) 'n_c_id': NCId,
+      if (NCInfoPageLink != null) 'n_c_info_page_link': NCInfoPageLink,
+      if (thumbnail != null) 'thumbnail': thumbnail,
+      if (title != null) 'title': title,
+      if (scrapperId != null) 'scrapper_id': scrapperId,
+      if (scrapperNCType != null) 'scrapper_n_c_type': scrapperNCType,
+      if (newChapList != null) 'new_chap_list': newChapList,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  UpdateNCTableCompanion copyWith({
+    Value<int>? position,
+    Value<String>? NCId,
+    Value<String>? NCInfoPageLink,
+    Value<String>? thumbnail,
+    Value<String>? title,
+    Value<String>? scrapperId,
+    Value<MainNCTypes>? scrapperNCType,
+    Value<List<UpdateChapObj>>? newChapList,
+    Value<DateTime>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return UpdateNCTableCompanion(
+      position: position ?? this.position,
+      NCId: NCId ?? this.NCId,
+      NCInfoPageLink: NCInfoPageLink ?? this.NCInfoPageLink,
+      thumbnail: thumbnail ?? this.thumbnail,
+      title: title ?? this.title,
+      scrapperId: scrapperId ?? this.scrapperId,
+      scrapperNCType: scrapperNCType ?? this.scrapperNCType,
+      newChapList: newChapList ?? this.newChapList,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (position.present) {
+      map['position'] = Variable<int>(position.value);
+    }
+    if (NCId.present) {
+      map['n_c_id'] = Variable<String>(NCId.value);
+    }
+    if (NCInfoPageLink.present) {
+      map['n_c_info_page_link'] = Variable<String>(NCInfoPageLink.value);
+    }
+    if (thumbnail.present) {
+      map['thumbnail'] = Variable<String>(thumbnail.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (scrapperId.present) {
+      map['scrapper_id'] = Variable<String>(scrapperId.value);
+    }
+    if (scrapperNCType.present) {
+      map['scrapper_n_c_type'] = Variable<String>(
+        $UpdateNCTableTable.$converterscrapperNCType.toSql(
+          scrapperNCType.value,
+        ),
+      );
+    }
+    if (newChapList.present) {
+      map['new_chap_list'] = Variable<String>(
+        $UpdateNCTableTable.$converternewChapList.toSql(newChapList.value),
+      );
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('UpdateNCTableCompanion(')
+          ..write('position: $position, ')
+          ..write('NCId: $NCId, ')
+          ..write('NCInfoPageLink: $NCInfoPageLink, ')
+          ..write('thumbnail: $thumbnail, ')
+          ..write('title: $title, ')
+          ..write('scrapperId: $scrapperId, ')
+          ..write('scrapperNCType: $scrapperNCType, ')
+          ..write('newChapList: $newChapList, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $TodoItemsTable todoItems = $TodoItemsTable(this);
   late final $NCTableTable nCTable = $NCTableTable(this);
   late final $ChapTableTable chapTable = $ChapTableTable(this);
+  late final $UpdateNCTableTable updateNCTable = $UpdateNCTableTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -1898,6 +2489,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     todoItems,
     nCTable,
     chapTable,
+    updateNCTable,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -3036,6 +3628,302 @@ typedef $$ChapTableTableProcessedTableManager =
       ChapTableData,
       PrefetchHooks Function({bool NCId})
     >;
+typedef $$UpdateNCTableTableCreateCompanionBuilder =
+    UpdateNCTableCompanion Function({
+      required int position,
+      required String NCId,
+      required String NCInfoPageLink,
+      required String thumbnail,
+      required String title,
+      required String scrapperId,
+      required MainNCTypes scrapperNCType,
+      required List<UpdateChapObj> newChapList,
+      required DateTime createdAt,
+      Value<int> rowid,
+    });
+typedef $$UpdateNCTableTableUpdateCompanionBuilder =
+    UpdateNCTableCompanion Function({
+      Value<int> position,
+      Value<String> NCId,
+      Value<String> NCInfoPageLink,
+      Value<String> thumbnail,
+      Value<String> title,
+      Value<String> scrapperId,
+      Value<MainNCTypes> scrapperNCType,
+      Value<List<UpdateChapObj>> newChapList,
+      Value<DateTime> createdAt,
+      Value<int> rowid,
+    });
+
+class $$UpdateNCTableTableFilterComposer
+    extends Composer<_$AppDatabase, $UpdateNCTableTable> {
+  $$UpdateNCTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get NCId => $composableBuilder(
+    column: $table.NCId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get NCInfoPageLink => $composableBuilder(
+    column: $table.NCInfoPageLink,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get thumbnail => $composableBuilder(
+    column: $table.thumbnail,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get scrapperId => $composableBuilder(
+    column: $table.scrapperId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<MainNCTypes, MainNCTypes, String>
+  get scrapperNCType => $composableBuilder(
+    column: $table.scrapperNCType,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<
+    List<UpdateChapObj>,
+    List<UpdateChapObj>,
+    String
+  >
+  get newChapList => $composableBuilder(
+    column: $table.newChapList,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$UpdateNCTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $UpdateNCTableTable> {
+  $$UpdateNCTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get NCId => $composableBuilder(
+    column: $table.NCId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get NCInfoPageLink => $composableBuilder(
+    column: $table.NCInfoPageLink,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get thumbnail => $composableBuilder(
+    column: $table.thumbnail,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get scrapperId => $composableBuilder(
+    column: $table.scrapperId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get scrapperNCType => $composableBuilder(
+    column: $table.scrapperNCType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get newChapList => $composableBuilder(
+    column: $table.newChapList,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$UpdateNCTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $UpdateNCTableTable> {
+  $$UpdateNCTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get position =>
+      $composableBuilder(column: $table.position, builder: (column) => column);
+
+  GeneratedColumn<String> get NCId =>
+      $composableBuilder(column: $table.NCId, builder: (column) => column);
+
+  GeneratedColumn<String> get NCInfoPageLink => $composableBuilder(
+    column: $table.NCInfoPageLink,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get thumbnail =>
+      $composableBuilder(column: $table.thumbnail, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get scrapperId => $composableBuilder(
+    column: $table.scrapperId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumnWithTypeConverter<MainNCTypes, String> get scrapperNCType =>
+      $composableBuilder(
+        column: $table.scrapperNCType,
+        builder: (column) => column,
+      );
+
+  GeneratedColumnWithTypeConverter<List<UpdateChapObj>, String>
+  get newChapList => $composableBuilder(
+    column: $table.newChapList,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $$UpdateNCTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $UpdateNCTableTable,
+          UpdateNCTableData,
+          $$UpdateNCTableTableFilterComposer,
+          $$UpdateNCTableTableOrderingComposer,
+          $$UpdateNCTableTableAnnotationComposer,
+          $$UpdateNCTableTableCreateCompanionBuilder,
+          $$UpdateNCTableTableUpdateCompanionBuilder,
+          (
+            UpdateNCTableData,
+            BaseReferences<
+              _$AppDatabase,
+              $UpdateNCTableTable,
+              UpdateNCTableData
+            >,
+          ),
+          UpdateNCTableData,
+          PrefetchHooks Function()
+        > {
+  $$UpdateNCTableTableTableManager(_$AppDatabase db, $UpdateNCTableTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$UpdateNCTableTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$UpdateNCTableTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$UpdateNCTableTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> position = const Value.absent(),
+                Value<String> NCId = const Value.absent(),
+                Value<String> NCInfoPageLink = const Value.absent(),
+                Value<String> thumbnail = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String> scrapperId = const Value.absent(),
+                Value<MainNCTypes> scrapperNCType = const Value.absent(),
+                Value<List<UpdateChapObj>> newChapList = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => UpdateNCTableCompanion(
+                position: position,
+                NCId: NCId,
+                NCInfoPageLink: NCInfoPageLink,
+                thumbnail: thumbnail,
+                title: title,
+                scrapperId: scrapperId,
+                scrapperNCType: scrapperNCType,
+                newChapList: newChapList,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required int position,
+                required String NCId,
+                required String NCInfoPageLink,
+                required String thumbnail,
+                required String title,
+                required String scrapperId,
+                required MainNCTypes scrapperNCType,
+                required List<UpdateChapObj> newChapList,
+                required DateTime createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => UpdateNCTableCompanion.insert(
+                position: position,
+                NCId: NCId,
+                NCInfoPageLink: NCInfoPageLink,
+                thumbnail: thumbnail,
+                title: title,
+                scrapperId: scrapperId,
+                scrapperNCType: scrapperNCType,
+                newChapList: newChapList,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$UpdateNCTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $UpdateNCTableTable,
+      UpdateNCTableData,
+      $$UpdateNCTableTableFilterComposer,
+      $$UpdateNCTableTableOrderingComposer,
+      $$UpdateNCTableTableAnnotationComposer,
+      $$UpdateNCTableTableCreateCompanionBuilder,
+      $$UpdateNCTableTableUpdateCompanionBuilder,
+      (
+        UpdateNCTableData,
+        BaseReferences<_$AppDatabase, $UpdateNCTableTable, UpdateNCTableData>,
+      ),
+      UpdateNCTableData,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -3046,4 +3934,6 @@ class $AppDatabaseManager {
       $$NCTableTableTableManager(_db, _db.nCTable);
   $$ChapTableTableTableManager get chapTable =>
       $$ChapTableTableTableManager(_db, _db.chapTable);
+  $$UpdateNCTableTableTableManager get updateNCTable =>
+      $$UpdateNCTableTableTableManager(_db, _db.updateNCTable);
 }

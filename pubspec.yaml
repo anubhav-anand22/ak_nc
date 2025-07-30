@@ -48,6 +48,9 @@ dependencies:
   dio: ^5.8.0+1
   cached_network_image: ^3.4.1
   battery_plus: ^6.2.2
+  synchronized: ^3.4.0
+  flutter_local_notifications: ^19.4.0
+  permission_handler: ^12.0.1
 
 dev_dependencies:
   flutter_test:
