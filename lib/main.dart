@@ -1,15 +1,36 @@
 import 'package:ak_nc/db/db.dart';
+import 'package:ak_nc/screens/update_screen.dart';
 import 'package:ak_nc/theme/app_colors.dart';
 import 'package:ak_nc/theme/app_theme_extension.dart';
 import 'package:ak_nc/utils/helperClass/SvgStrokePainter.dart';
+import 'package:ak_nc/utils/helperFn/requestNotificationPermission.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:permission_handler/permission_handler.dart';
 import "screens/explore_screen.dart";
 import 'screens/home_screen.dart';
 import 'screens/setting_screen.dart';
 import 'theme/themes.dart';
 // import 'dart:ui' as ui;
 
+final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin =
+    FlutterLocalNotificationsPlugin();
+
+Future<void> initNotifications() async {
+  const AndroidInitializationSettings androidInitSettings =
+      AndroidInitializationSettings('@mipmap/ic_launcher');
+
+  const InitializationSettings initSettings = InitializationSettings(
+    android: androidInitSettings,
+  );
+
+  await flutterLocalNotificationsPlugin.initialize(initSettings);
+}
+
 void main() {
+  requestNotificationPermission();
+  initNotifications();
+
   runApp(MaterialApp(home: SplashScreen(), debugShowCheckedModeBanner: false));
 }
 
@@ -65,6 +86,7 @@ class _BottomTabNavigationState extends State<BottomTabNavigation> {
 
   final List<Widget> _screens = [
     HomeScreen(),
+    UpdateScreen(),
     ExploreScreen(),
     SettingScreen(),
   ];
@@ -79,10 +101,15 @@ class _BottomTabNavigationState extends State<BottomTabNavigation> {
       backgroundColor: appColors.bg,
       body: IndexedStack(index: _currentIndex, children: _screens),
       bottomNavigationBar: BottomNavigationBar(
+        // backgroundColor: appColors.bg,
+        type: BottomNavigationBarType.fixed,
+        // selectedItemColor: appColors.txt,
+        // unselectedItemColor: appColors.cardTxt,
         currentIndex: _currentIndex,
         onTap: (index) => setState(() => _currentIndex = index),
         items: [
           BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Home'),
+          BottomNavigationBarItem(icon: Icon(Icons.refresh), label: 'Update'),
           BottomNavigationBarItem(icon: Icon(Icons.explore), label: 'Explore'),
           BottomNavigationBarItem(
             icon: Icon(Icons.settings),
