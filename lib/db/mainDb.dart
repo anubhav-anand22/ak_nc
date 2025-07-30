@@ -2,7 +2,9 @@ import 'package:ak_nc/utils/converter/ListConverter.dart';
 import 'package:ak_nc/utils/enum/MainNCTypes.dart';
 import 'package:ak_nc/utils/enum/NCStatus.dart';
 import 'package:ak_nc/utils/models/chapter_obj.dart';
+import 'package:ak_nc/utils/models/ncAndChapCombined.dart';
 import 'package:ak_nc/utils/models/nc_obj.dart';
+import 'package:ak_nc/utils/models/nc_obj_chap-num_download-num.dart';
 import 'package:ak_nc/utils/models/update_nc_obj.dart';
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
@@ -161,6 +163,123 @@ class AppDatabase extends _$AppDatabase {
     }).toList();
   }
 
+  Future<List<NCObjChapNumDownloadNum>>
+  getNCListWithChapAndDownloadNum() async {
+    final result = await customSelect(
+      '''
+  SELECT n.*, 
+         COUNT(c.chap_id) AS chapNum, 
+         SUM(CASE WHEN c.is_downloaded THEN 1 ELSE 0 END) AS downloadNum
+  FROM n_c_table n
+  LEFT JOIN chap_table c ON n.n_c_id = c.n_c_id
+  GROUP BY n.n_c_id
+  ''',
+      readsFrom: {nCTable, chapTable},
+    ).get();
+
+    final ncList = result.map((row) {
+      // for(var i in row.data.entries) {
+      //   print(i.key);
+      //   // print(i.value);
+
+      // }
+      // Read column values manually
+      final ncObj = NCObj(
+        NCId: row.read<String>('n_c_id'),
+        NCInfoPageLink: row.read<String>('n_c_info_page_link'),
+        thumbnail: row.read<String>('thumbnail'),
+        title: row.read<String>('title'),
+        description: row.read<String>('description'),
+        scrapperId: row.read<String>('scrapper_id'),
+        author: row.read<String?>('author'),
+        tags: row.read<String?>('tags'),
+        scrapperNCType: MainNCTypes.values.byName(
+          row.read<String>('scrapper_n_c_type'),
+        ),
+        status: row.read<String?>('status') != null
+            ? NCStatus.values.byName(row.read<String>('status'))
+            : null,
+        lastReadChapId: row.read<String?>('last_read_chap_id'),
+        createdAt: row.read<DateTime>('created_at'),
+        updatedAt: row.read<DateTime>('updated_at'),
+        lastReadAt: row.read<DateTime>('last_read_at'),
+        isFav: row.read<bool>('is_fav'),
+      );
+
+      return NCObjChapNumDownloadNum(
+        chapNum: row.read<int>('chapNum') ?? 0,
+        downloadChapNum: row.read<int>('downloadNum') ?? 0,
+        ncObj: ncObj,
+      );
+    }).toList();
+
+    return ncList;
+
+    // final query = selectOnly(nCTable)
+    //   ..addColumns([
+    //     nCTable.NCId,
+    //     nCTable.NCInfoPageLink,
+    //     nCTable.thumbnail,
+    //     nCTable.title,
+    //     nCTable.description,
+    //     nCTable.scrapperId,
+    //     nCTable.author,
+    //     nCTable.tags,
+    //     nCTable.lastReadChapId,
+    //     nCTable.scrapperNCType,
+    //     nCTable.status,
+    //     nCTable.isFav,
+    //     nCTable.createdAt,
+    //     nCTable.updatedAt,
+    //     nCTable.lastReadAt,
+    //     chapTable.NCId.count(),
+    //     chapTable.NCId.count(filter: chapTable.isDownloaded.equals(true)),
+    //   ])
+    //   ..groupBy([nCTable.NCId])
+    //   ..join([
+    //     leftOuterJoin(chapTable, chapTable.NCId.equalsExp(nCTable.NCId)),
+    //   ]);
+
+    // final result = await query.get();
+
+    // final ncList = result.map((row) {
+    //   final ncData = row.readTable(nCTable);
+
+    //   final chapNum = row.read(chapTable.NCId.count()) ?? 0;
+    //   final downloadNum =
+    //       row.read(
+    //         chapTable.NCId.count(filter: chapTable.isDownloaded.equals(true)),
+    //       ) ??
+    //       0;
+
+    //   final ncObj = NCObj(
+    //     NCId: ncData.NCId,
+    //     NCInfoPageLink: ncData.NCInfoPageLink,
+    //     thumbnail: ncData.thumbnail,
+    //     title: ncData.title,
+    //     description: ncData.description,
+    //     scrapperId: ncData.scrapperId,
+    //     author: ncData.author,
+    //     tags: ncData.tags,
+    //     scrapperNCType: ncData.scrapperNCType,
+    //     status: ncData.status,
+    //     lastReadChapId: ncData.lastReadChapId,
+    //     createdAt: ncData.createdAt,
+    //     updatedAt: ncData.updatedAt,
+    //     lastReadAt: ncData.lastReadAt,
+    //     isFav: ncData.isFav,
+    //   );
+
+    //   return NCObjChapNumDownloadNum(
+    //     chapNum: chapNum,
+    //     downloadChapNum: downloadNum,
+    //     ncObj: ncObj,
+    //   );
+    // }).toList();
+
+    // return ncList;
+  }
+
   Future<NCObj?> getNC(String NCId) async {
     try {
       print("getting nc data");
@@ -198,9 +317,11 @@ class AppDatabase extends _$AppDatabase {
 
   Future<bool> getIsNCFav(String NCId) async {
     try {
-      final ncTableObj = await (select(
-        nCTable,
-      )..where((tbl) => tbl.NCId.equals(NCId))).getSingleOrNull();
+      final ncTableObj =
+          await (select(nCTable)
+                ..where((tbl) => tbl.NCId.equals(NCId))
+                ..limit(1))
+              .getSingleOrNull();
       return ncTableObj?.isFav ?? false;
     } catch (e) {
       print(e);
@@ -219,6 +340,155 @@ class AppDatabase extends _$AppDatabase {
   }
 
   // --------------------------------[NC END]----------------------------------------------------
+
+  // --------------------------------[HISTORY START]--------------------------------------------------
+
+  Future<void> setNCHistory(
+    String NCId,
+    String? lastReadChapId,
+    int? chapProgress,
+  ) async {
+    DateTime currentTime = DateTime.now();
+
+    final ncObj =
+        await (select(nCTable)
+              ..where((tbl) => tbl.NCId.equals(NCId))
+              ..limit(1))
+            .getSingleOrNull();
+
+    await (update(nCTable)..where((tbl) => tbl.NCId.equals(NCId))).write(
+      NCTableCompanion(
+        lastReadChapId: Value(lastReadChapId ?? ncObj?.lastReadChapId),
+        lastReadAt: Value(currentTime),
+      ),
+    );
+
+    if (chapProgress != null && lastReadChapId != null) {
+      await (update(chapTable)
+            ..where((tbl) => tbl.chapId.equals(lastReadChapId)))
+          .write(ChapTableCompanion(progress: Value(chapProgress)));
+    }
+  }
+
+  Future<Ncandchapcombined> getNCHistory(String NCId) async {
+    final ncTableObj =
+        await (select(nCTable)
+              ..where((tbl) => tbl.NCId.equals(NCId))
+              ..limit(1))
+            .getSingleOrNull();
+
+    if (ncTableObj == null) {
+      return Ncandchapcombined(null, null);
+    }
+
+    String? chapId = ncTableObj.lastReadChapId;
+
+    ChapTableData? chapTableObj;
+
+    if (chapId != null) {
+      chapTableObj =
+          await (select(chapTable)
+                ..where((tbl) => tbl.chapId.equals(chapId))
+                ..limit(1))
+              .getSingleOrNull();
+    }
+
+    return Ncandchapcombined(
+      NCObj(
+        NCId: ncTableObj.NCId,
+        NCInfoPageLink: ncTableObj.NCInfoPageLink,
+        thumbnail: ncTableObj.thumbnail,
+        title: ncTableObj.title,
+        description: ncTableObj.description,
+        scrapperId: ncTableObj.scrapperId,
+        author: (ncTableObj.author),
+        tags: (ncTableObj.tags),
+        scrapperNCType: ncTableObj.scrapperNCType,
+        status: (ncTableObj.status),
+        lastReadChapId: ncTableObj.lastReadChapId,
+        createdAt: ncTableObj.createdAt,
+        updatedAt: ncTableObj.updatedAt,
+        lastReadAt: ncTableObj.lastReadAt,
+        isFav: ncTableObj.isFav,
+      ),
+      chapTableObj == null
+          ? null
+          : ChapterObj(
+              NCId: chapTableObj.NCId,
+              chapUrl: chapTableObj.chapUrl,
+              chapName: chapTableObj.chapName,
+              chapId: chapTableObj.chapId,
+              scrapperId: chapTableObj.scrapperId,
+              providerName: chapTableObj.providerName,
+              scrapperNCType: chapTableObj.scrapperNCType,
+              chapSortNum: chapTableObj.chapSortNum,
+              progress: chapTableObj.progress,
+              isDownloaded: chapTableObj.isDownloaded,
+              releaseDate: chapTableObj.releaseDate,
+            ),
+    );
+  }
+
+  Future<List<Ncandchapcombined>> getNCHistoryList() async {
+    final ncTableObjList = await (select(nCTable)).get();
+
+    List<Ncandchapcombined> list = [];
+
+    for (var ncTableObj in ncTableObjList) {
+      String? chapId = ncTableObj.lastReadChapId;
+
+      ChapTableData? chapTableObj;
+
+      if (chapId != null) {
+        chapTableObj =
+            await (select(chapTable)
+                  ..where((tbl) => tbl.chapId.equals(chapId))
+                  ..limit(1))
+                .getSingleOrNull();
+      }
+
+      list.add(
+        Ncandchapcombined(
+          NCObj(
+            NCId: ncTableObj.NCId,
+            NCInfoPageLink: ncTableObj.NCInfoPageLink,
+            thumbnail: ncTableObj.thumbnail,
+            title: ncTableObj.title,
+            description: ncTableObj.description,
+            scrapperId: ncTableObj.scrapperId,
+            author: (ncTableObj.author),
+            tags: (ncTableObj.tags),
+            scrapperNCType: ncTableObj.scrapperNCType,
+            status: (ncTableObj.status),
+            lastReadChapId: ncTableObj.lastReadChapId,
+            createdAt: ncTableObj.createdAt,
+            updatedAt: ncTableObj.updatedAt,
+            lastReadAt: ncTableObj.lastReadAt,
+            isFav: ncTableObj.isFav,
+          ),
+          chapTableObj == null
+              ? null
+              : ChapterObj(
+                  NCId: chapTableObj.NCId,
+                  chapUrl: chapTableObj.chapUrl,
+                  chapName: chapTableObj.chapName,
+                  chapId: chapTableObj.chapId,
+                  scrapperId: chapTableObj.scrapperId,
+                  providerName: chapTableObj.providerName,
+                  scrapperNCType: chapTableObj.scrapperNCType,
+                  chapSortNum: chapTableObj.chapSortNum,
+                  progress: chapTableObj.progress,
+                  isDownloaded: chapTableObj.isDownloaded,
+                  releaseDate: chapTableObj.releaseDate,
+                ),
+        ),
+      );
+    }
+
+    return list;
+  }
+
+  // --------------------------------[HISTORY END]--------------------------------------------------
 
   // --------------------------------[CHAP START]--------------------------------------------------
 
@@ -388,9 +658,7 @@ class AppDatabase extends _$AppDatabase {
 
   Future<List<UpdateNcObj>> getUpdateNCObjList() async {
     // final rows = await select(chapTable).get();
-    final rows = await (select(
-      updateNCTable,
-    )).get();
+    final rows = await (select(updateNCTable)).get();
     return rows.map((updateNcObj) {
       return UpdateNcObj(
         updateNcObj.position,
