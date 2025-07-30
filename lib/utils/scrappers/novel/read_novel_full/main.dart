@@ -98,7 +98,11 @@ class CN_Class implements Scrapper {
         '--------------------------------- getting date isLatest from db: $isLatest',
       );
       List<ChapterObj> chapObjList = await db.getChapterList(ncDbObj.NCId);
-      return ScrapperInfoReturnObj(ncObj: ncDbObj, chapObjList: chapObjList);
+      return ScrapperInfoReturnObj(
+        ncObj: ncDbObj,
+        chapObjList: chapObjList,
+        latestChaps: [],
+      );
     }
   }
 
@@ -113,13 +117,15 @@ class CN_Class implements Scrapper {
     final uri = Uri.parse(
       "$_baseUrl/novel-list/search",
     ).replace(queryParameters: {'keyword': query});
-    var res = await http.get(
-      uri,
-      headers: {
-        "User-Agent":
-            'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36',
-      },
-    );
+    var res = await http
+        .get(
+          uri,
+          headers: {
+            "User-Agent":
+                'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36',
+          },
+        )
+        .timeout(const Duration(seconds: 6));
 
     print(res.statusCode);
 
@@ -169,13 +175,15 @@ class CN_Class implements Scrapper {
     }
 
     final uri = Uri.parse(url);
-    var res = await http.get(
-      uri,
-      headers: {
-        "User-Agent":
-            'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36',
-      },
-    );
+    var res = await http
+        .get(
+          uri,
+          headers: {
+            "User-Agent":
+                'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36',
+          },
+        )
+        .timeout(const Duration(seconds: 6));
 
     print(res.statusCode);
 
@@ -221,13 +229,15 @@ Future<ScrapperInfoReturnObj> getLatestInfoPageDataHelperFn(
 ) async {
   print('--------------------------------- getting date 2 isLatest: $isLatest');
   final uri = Uri.parse(url);
-  var res = await http.get(
-    uri,
-    headers: {
-      "User-Agent":
-          'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36',
-    },
-  );
+  var res = await http
+      .get(
+        uri,
+        headers: {
+          "User-Agent":
+              'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36',
+        },
+      )
+      .timeout(const Duration(seconds: 6));
 
   print(res.statusCode);
 
@@ -277,13 +287,15 @@ Future<ScrapperInfoReturnObj> getLatestInfoPageDataHelperFn(
   final chapUri = Uri.parse(
     "https://readnovelfull.com/ajax/chapter-archive?novelId=$novelId",
   );
-  var chapRes = await http.get(
-    chapUri,
-    headers: {
-      "User-Agent":
-          'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36',
-    },
-  );
+  var chapRes = await http
+      .get(
+        chapUri,
+        headers: {
+          "User-Agent":
+              'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36',
+        },
+      )
+      .timeout(const Duration(seconds: 6));
 
   if (chapRes.statusCode >= 300) {
     throw Exception("Manga park http error code : ${chapRes.statusCode}");
@@ -316,6 +328,7 @@ Future<ScrapperInfoReturnObj> getLatestInfoPageDataHelperFn(
   int chapSortNumMut = chapElList.length;
 
   List<ChapterObj> chapObjList = [];
+  List<ChapterObj> latestChapObjList = [];
 
   for (var chapEl in chapElList) {
     // Element? aEl = chapEl.querySelector("a");
@@ -342,24 +355,32 @@ Future<ScrapperInfoReturnObj> getLatestInfoPageDataHelperFn(
     //   releaseDate = DateTime.fromMillisecondsSinceEpoch(epochMillis);
     // }
 
-    chapObjList.add(
-      ChapterObj(
-        chapUrl: chapUrl,
-        chapName: chapName,
-        chapId: chapId,
-        chapSortNum: chapSortNum,
-        NCId: url,
-        isDownloaded: false,
-        progress: 0,
-        scrapperId: _id,
-        scrapperNCType: _type,
-        providerName: null,
-        releaseDate: null,
-      ),
+    var chapObj = ChapterObj(
+      chapUrl: chapUrl,
+      chapName: chapName,
+      chapId: chapId,
+      chapSortNum: chapSortNum,
+      NCId: url,
+      isDownloaded: false,
+      progress: 0,
+      scrapperId: _id,
+      scrapperNCType: _type,
+      providerName: null,
+      releaseDate: null,
     );
+
+    if (!(await db.doesCapExists(chapId))) {
+      latestChapObjList.add(chapObj);
+    }
+
+    chapObjList.add(chapObj);
   }
 
   db.insertChapterList(chapObjList);
 
-  return ScrapperInfoReturnObj(chapObjList: chapObjList, ncObj: ncObj);
+  return ScrapperInfoReturnObj(
+    chapObjList: chapObjList,
+    ncObj: ncObj,
+    latestChaps: latestChapObjList,
+  );
 }
