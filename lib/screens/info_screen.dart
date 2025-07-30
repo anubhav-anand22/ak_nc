@@ -11,6 +11,7 @@ import 'package:ak_nc/utils/models/scrapper_basic_obj.dart';
 import 'package:ak_nc/utils/scrappers/main.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:flutter/widgets.dart'; // needed for PopScope and related APIs
 // import 'package:pull_to_refresh/pull_to_refresh.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -34,6 +35,7 @@ class _InfoScreenState extends State<InfoScreen> {
   final GlobalKey<RefreshIndicatorState> _refreshKey =
       GlobalKey<RefreshIndicatorState>();
   final ValueNotifier<bool> isFav = ValueNotifier(true);
+  final ValueNotifier<List<int>> selected = ValueNotifier([]);
 
   @override
   void initState() {
@@ -88,6 +90,12 @@ class _InfoScreenState extends State<InfoScreen> {
         }
       }
 
+      await DatabaseProvider.appDatabase.setNCHistory(
+        infoPageData.ncObj.NCId,
+        null,
+        null,
+      );
+
       // Navigator.of(context).push(
       //   MaterialPageRoute(builder: (context) => ),
       // );
@@ -112,180 +120,9 @@ class _InfoScreenState extends State<InfoScreen> {
 
   void _favHandler(bool val) async {
     if (ncObj?.NCId == null) return;
+
     await DatabaseProvider.appDatabase.setNCFav(ncObj!.NCId!, val);
   }
-
-  // Widget buildHeader(BuildContext context) {
-  //   final appColors = Theme.of(context).extension<AppThemeExtension>()!.colors;
-
-  //   return Column(
-  //     // crossAxisAlignment: CrossAxisAlignment.start,
-  //     children: [
-  //       Row(
-  //         crossAxisAlignment: CrossAxisAlignment.start,
-  //         children: [
-  //           ClipRRect(
-  //             borderRadius: BorderRadius.circular(10),
-  //             child: Hero(
-  //               tag: widget.simpleInitData.thumbnail,
-  //               child: CachedNetworkImage(
-  //                 fit: BoxFit.cover,
-  //                 imageUrl: ncObj?.thumbnail ?? widget.simpleInitData.thumbnail,
-  //                 width: 120,
-  //                 height: 160,
-  //                 progressIndicatorBuilder: (context, url, progress) =>
-  //                     CircularProgressIndicator(value: progress.progress),
-  //                 errorWidget: (context, url, error) => Icon(Icons.error),
-  //               ),
-  //             ),
-  //           ),
-  //           SizedBox(width: 10),
-  //           Expanded(
-  //             child: Column(
-  //               crossAxisAlignment: CrossAxisAlignment.start,
-  //               children: [
-  //                 Text(
-  //                   ncObj?.title ?? widget.simpleInitData.name,
-  //                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
-  //                 ),
-  //                 if (ncObj?.author != null)
-  //                   Row(
-  //                     children: [
-  //                       Icon(Icons.person, size: 16),
-  //                       SizedBox(width: 5),
-  //                       Expanded(child: Text(ncObj!.author!)),
-  //                     ],
-  //                   ),
-  //                 Row(
-  //                   children: [
-  //                     Icon(Icons.book, size: 16),
-  //                     SizedBox(width: 5),
-  //                     Expanded(
-  //                       child: Text(
-  //                         '${ncObj?.scrapperNCType.name}.${ncObj?.scrapperId}',
-  //                       ),
-  //                     ),
-  //                   ],
-  //                 ),
-  //                 if (ncObj?.status?.name != null)
-  //                   Row(
-  //                     children: [
-  //                       Icon(Icons.edit, size: 16),
-  //                       SizedBox(width: 5),
-  //                       Text(ncObj!.status!.name!),
-  //                     ],
-  //                   ),
-  //               ],
-  //             ),
-  //           ),
-  //         ],
-  //       ),
-  //       SizedBox(height: 10),
-  //       Wrap(
-  //         spacing: 6,
-  //         children: (ncObj?.tags?.split(",") ?? [])
-  //             .map((tag) => Chip(label: Text(tag.trim())))
-  //             .toList(),
-  //       ),
-  //       SizedBox(height: 10),
-  //       ExpandableText(
-  //         text: ncObj?.description ?? "",
-  //         btnTxtstyle: TextStyle(color: appColors.primary),
-  //       ),
-  //       SizedBox(height: 10),
-  //       Row(
-  //         children: [
-  //           Expanded(
-  //             // child: FavBtn(isFav: isFav, onChange: _favHandler),
-  //             child: Container(
-  //               // padding: EdgeInsets.symmetric(vertical: 8),
-  //               decoration: BoxDecoration(
-  //                 color: appColors.primary,
-  //                 borderRadius: BorderRadius.circular(30),
-  //               ),
-  //               alignment: Alignment.center,
-  //               child: FavBtn(
-  //                 isFav: isFav,
-  //                 onChange: _favHandler,
-  //                 color: appColors.primaryTxt,
-  //               ),
-  //             ),
-  //           ),
-  //           // FavBtn(isFav: isFav, onChange: _favHandler),
-  //           IconButton(
-  //             onPressed: _openExternal,
-  //             icon: Chip(
-  //               label: Icon(Icons.public, color: appColors.primaryTxt),
-  //               backgroundColor: appColors.primary,
-  //             ),
-  //           ),
-  //           IconButton(
-  //             onPressed: () {},
-  //             icon: Chip(
-  //               label: Icon(Icons.swap_calls, color: appColors.primaryTxt),
-  //               backgroundColor: appColors.primary,
-  //             ),
-  //           ),
-  //           IconButton(
-  //             onPressed: () {},
-  //             icon: Chip(
-  //               label: Icon(Icons.search, color: appColors.primaryTxt),
-  //               backgroundColor: appColors.primary,
-  //             ),
-  //           ),
-  //         ],
-  //       ),
-  //       SizedBox(height: 10),
-  //       Text('Total: ${chapObjList.length} chapters'),
-  //       SizedBox(height: 10),
-  //     ],
-  //   );
-  // }
-
-  // Widget buildChapterTile(int index) {
-  //   final appColors = Theme.of(context).extension<AppThemeExtension>()!.colors;
-  //   final chapter = chapObjList[index];
-  //   final dateStr = chapter.releaseDate != null
-  //       ? DateFormat('dd-MM-yy hh:mm a').format(chapter.releaseDate!)
-  //       : "";
-  //   return RepaintBoundary(
-  //     child: ListTile(
-  //       onTap: () => Navigator.push(
-  //         context,
-  //         MaterialPageRoute(
-  //           builder: (_) {
-  //             if (chapObjList[0].scrapperNCType == MainNCTypes.COMIC) {
-  //               return MangaViewerScreen(
-  //                 chapObjList: chapObjList,
-  //                 index: index,
-  //                 isReversed: false,
-  //               );
-  //             } else {
-  //               return NovelViewerScreen(
-  //                 index: index,
-  //                 isReversed: false,
-  //                 chapObjList: chapObjList,
-  //               );
-  //             }
-  //           },
-  //         ),
-  //       ),
-  //       leading: chapter.progress > 95
-  //           ? Icon(Icons.check_circle_outline)
-  //           : null,
-  //       title: Text(
-  //         '${chapter.progress > 2 ? '${chapter.progress}%' : ''}${chapter.chapName}',
-  //         style: TextStyle(color: appColors.cardTxt),
-  //       ),
-  //       subtitle: Text(
-  //         '${chapter.providerName ?? ''}\n$dateStr',
-  //         style: TextStyle(color: appColors.cardTxt),
-  //         textScaler: TextScaler.linear(0.8),
-  //       ),
-  //       trailing: Icon(Icons.download, color: appColors.cardTxt),
-  //     ),
-  //   );
-  // }
 
   Widget navigationBuilder(
     int index,
@@ -307,19 +144,19 @@ class _InfoScreenState extends State<InfoScreen> {
     }
   }
 
+  void toggleSelection(int index, List<int> selectedS) {
+    if (selectedS.contains(index)) {
+      selected.value = selectedS.where((i) => i != index).toList();
+    } else {
+      selected.value = [...selectedS, index];
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final appColors = Theme.of(context).extension<AppThemeExtension>()!.colors;
     return Scaffold(
       appBar: AppBar(title: Text(widget.simpleInitData.name)),
-
-      // body: SmartRefresher(
-      //   controller: _refreshController,
-      //   enablePullDown: true,
-      //   onRefresh: () async {
-      //     await loadData(!firstInit);
-      //     if (firstInit) setState(() => firstInit = false);
-      //   },
       body: RefreshIndicator(
         key: _refreshKey,
         onRefresh: () async {
@@ -328,259 +165,237 @@ class _InfoScreenState extends State<InfoScreen> {
         },
         child: isLoading
             ? Center(child: CircularProgressIndicator())
-            : ListView(
-                padding: EdgeInsets.all(10),
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(10),
-                        child: Hero(
-                          tag: widget.simpleInitData.thumbnail,
-                          child: CachedNetworkImage(
-                            fit: BoxFit.cover,
-                            imageUrl:
-                                ncObj?.thumbnail ??
-                                widget.simpleInitData.thumbnail,
-                            width: 120,
-                            height: 160,
-                            progressIndicatorBuilder:
-                                (context, url, progress) =>
-                                    CircularProgressIndicator(
-                                      value: progress.progress,
-                                    ),
-                            errorWidget: (context, url, error) =>
-                                Icon(Icons.error),
-                          ),
-                        ),
-                      ),
-                      SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
+            : ValueListenableBuilder(
+                valueListenable: selected,
+                builder: (context, selectedS, _) {
+                  return PopScope<Object?>(
+                    canPop: selected
+                        .value
+                        .isEmpty, // Set to false to prevent popping
+                    onPopInvokedWithResult:
+                        (bool didPop, Object? result) async {
+                          if (!didPop) {
+                            selected.value = [];
+                          }
+                          return;
+                        },
+                    child: ListView(
+                      padding: EdgeInsets.all(10),
+                      children: [
+                        Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              ncObj?.title ?? widget.simpleInitData.name,
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 18,
-                              ),
-                            ),
-                            if (ncObj?.author != null)
-                              Row(
-                                children: [
-                                  Icon(Icons.person, size: 16),
-                                  SizedBox(width: 5),
-                                  Expanded(child: Text(ncObj!.author!)),
-                                ],
-                              ),
-                            Row(
-                              children: [
-                                Icon(Icons.book, size: 16),
-                                SizedBox(width: 5),
-                                Expanded(
-                                  child: Text(
-                                    '${ncObj?.scrapperNCType.name}.${ncObj?.scrapperId}',
-                                  ),
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(10),
+                              child: Hero(
+                                tag: widget.simpleInitData.thumbnail,
+                                child: CachedNetworkImage(
+                                  fit: BoxFit.cover,
+                                  imageUrl:
+                                      ncObj?.thumbnail ??
+                                      widget.simpleInitData.thumbnail,
+                                  width: 120,
+                                  height: 160,
+                                  progressIndicatorBuilder:
+                                      (context, url, progress) =>
+                                          CircularProgressIndicator(
+                                            value: progress.progress,
+                                          ),
+                                  errorWidget: (context, url, error) =>
+                                      Icon(Icons.error),
                                 ),
-                              ],
+                              ),
                             ),
-                            if (ncObj?.status?.name != null)
-                              Row(
+                            SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Icon(Icons.edit, size: 16),
-                                  SizedBox(width: 5),
-                                  Text(ncObj!.status!.name!),
+                                  Text(
+                                    ncObj?.title ?? widget.simpleInitData.name,
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 18,
+                                    ),
+                                  ),
+                                  if (ncObj?.author != null)
+                                    Row(
+                                      children: [
+                                        Icon(Icons.person, size: 16),
+                                        SizedBox(width: 5),
+                                        Expanded(child: Text(ncObj!.author!)),
+                                      ],
+                                    ),
+                                  Row(
+                                    children: [
+                                      Icon(Icons.book, size: 16),
+                                      SizedBox(width: 5),
+                                      Expanded(
+                                        child: Text(
+                                          '${ncObj?.scrapperNCType.name}.${ncObj?.scrapperId}',
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  if (ncObj?.status?.name != null)
+                                    Row(
+                                      children: [
+                                        Icon(Icons.edit, size: 16),
+                                        SizedBox(width: 5),
+                                        Text(ncObj!.status!.name!),
+                                      ],
+                                    ),
                                 ],
                               ),
+                            ),
                           ],
                         ),
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: 10),
-                  Wrap(
-                    spacing: 6,
-                    children: (ncObj?.tags?.split(",") ?? [])
-                        .map((tag) => Chip(label: Text(tag.trim())))
-                        .toList(),
-                  ),
-                  SizedBox(height: 10),
-                  ExpandableText(
-                    text: ncObj?.description ?? "",
-                    btnTxtstyle: TextStyle(color: appColors.primary),
-                  ),
-                  SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Expanded(
-                        // child: FavBtn(isFav: isFav, onChange: _favHandler),
-                        child: Container(
-                          // padding: EdgeInsets.symmetric(vertical: 8),
-                          decoration: BoxDecoration(
-                            color: appColors.primary,
-                            borderRadius: BorderRadius.circular(30),
-                          ),
-                          alignment: Alignment.center,
-                          child: FavBtn(
-                            isFav: isFav,
-                            onChange: _favHandler,
-                            color: appColors.primaryTxt,
-                          ),
+                        SizedBox(height: 10),
+                        Wrap(
+                          spacing: 6,
+                          children: (ncObj?.tags?.split(",") ?? [])
+                              .map((tag) => Chip(label: Text(tag.trim())))
+                              .toList(),
                         ),
-                      ),
-                      // FavBtn(isFav: isFav, onChange: _favHandler),
-                      IconButton(
-                        onPressed: _openExternal,
-                        icon: Chip(
-                          label: Icon(
-                            Icons.public,
-                            color: appColors.primaryTxt,
-                          ),
-                          backgroundColor: appColors.primary,
+                        SizedBox(height: 10),
+                        ExpandableText(
+                          text: ncObj?.description ?? "",
+                          btnTxtstyle: TextStyle(color: appColors.primary),
                         ),
-                      ),
-                      IconButton(
-                        onPressed: () {},
-                        icon: Chip(
-                          label: Icon(
-                            Icons.swap_calls,
-                            color: appColors.primaryTxt,
-                          ),
-                          backgroundColor: appColors.primary,
+                        SizedBox(height: 10),
+                        Row(
+                          children: [
+                            Expanded(
+                              // child: FavBtn(isFav: isFav, onChange: _favHandler),
+                              child: Container(
+                                // padding: EdgeInsets.symmetric(vertical: 8),
+                                decoration: BoxDecoration(
+                                  color: appColors.primary,
+                                  borderRadius: BorderRadius.circular(30),
+                                ),
+                                alignment: Alignment.center,
+                                child: FavBtn(
+                                  isFav: isFav,
+                                  onChange: _favHandler,
+                                  color: appColors.primaryTxt,
+                                ),
+                              ),
+                            ),
+                            // FavBtn(isFav: isFav, onChange: _favHandler),
+                            IconButton(
+                              onPressed: _openExternal,
+                              icon: Chip(
+                                label: Icon(
+                                  Icons.public,
+                                  color: appColors.primaryTxt,
+                                ),
+                                backgroundColor: appColors.primary,
+                              ),
+                            ),
+                            IconButton(
+                              onPressed: () {},
+                              icon: Chip(
+                                label: Icon(
+                                  Icons.swap_calls,
+                                  color: appColors.primaryTxt,
+                                ),
+                                backgroundColor: appColors.primary,
+                              ),
+                            ),
+                            IconButton(
+                              onPressed: () {},
+                              icon: Chip(
+                                label: Icon(
+                                  Icons.search,
+                                  color: appColors.primaryTxt,
+                                ),
+                                backgroundColor: appColors.primary,
+                              ),
+                            ),
+                          ],
                         ),
-                      ),
-                      IconButton(
-                        onPressed: () {},
-                        icon: Chip(
-                          label: Icon(
-                            Icons.search,
-                            color: appColors.primaryTxt,
-                          ),
-                          backgroundColor: appColors.primary,
-                        ),
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: 10),
-                  Text('Total: ${chapObjList.length} chapters'),
-                  SizedBox(height: 10),
-                  //--------------------------------------------------------------------------------------------------------------------
-                  ...List.generate(chapObjList.length, (index) {
-                    // if (index == 0)
-                    //   return Padding(
-                    //     padding: const EdgeInsets.all(10),
-                    //     child: buildHeader(context),
-                    //   );
-                    final appColors = Theme.of(
-                      context,
-                    ).extension<AppThemeExtension>()!.colors;
-                    final chapter = chapObjList[index];
-                    final dateStr = chapter.releaseDate != null
-                        ? DateFormat(
-                            'dd-MM-yy hh:mm a',
-                          ).format(chapter.releaseDate!)
-                        : "";
-                    return ListTile(
-                      onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) {
-                            return navigationBuilder(
-                              index,
-                              chapObjList[0].scrapperNCType,
-                              chapObjList,
-                            );
-                            // if (chapObjList[0].scrapperNCType ==
-                            //     MainNCTypes.COMIC) {
-                            //   return MangaViewerScreen(
-                            //     chapObjList: chapObjList,
-                            //     index: index,
-                            //     isReversed: false,
-                            //   );
-                            // } else {
-                            //   return NovelViewerScreen(
-                            //     index: index,
-                            //     isReversed: false,
-                            //     chapObjList: chapObjList,
-                            //   );
-                            // }
-                          },
-                        ),
-                      ),
-                      leading: chapter.progress > 95
-                          ? Icon(Icons.check_circle_outline)
-                          : null,
-                      title: Text(
-                        '${chapter.progress > 2 ? '${chapter.progress}%' : ''}${chapter.chapName}',
-                        style: TextStyle(color: appColors.cardTxt),
-                      ),
-                      subtitle: Text(
-                        '${chapter.providerName ?? ''}\n$dateStr',
-                        style: TextStyle(color: appColors.cardTxt),
-                        textScaler: TextScaler.linear(0.8),
-                      ),
-                      trailing: Icon(Icons.download, color: appColors.cardTxt),
-                    );
-                  }),
-                ],
+                        SizedBox(height: 10),
+                        Text('Total: ${chapObjList.length} chapters'),
+                        SizedBox(height: 10),
+                        //--------------------------------------------------------------------------------------------------------------------
+                        ...List.generate(chapObjList.length, (index) {
+                          // if (index == 0)
+                          //   return Padding(
+                          //     padding: const EdgeInsets.all(10),
+                          //     child: buildHeader(context),
+                          //   );
+                          final appColors = Theme.of(
+                            context,
+                          ).extension<AppThemeExtension>()!.colors;
+                          final chapter = chapObjList[index];
+                          final dateStr = chapter.releaseDate != null
+                              ? DateFormat(
+                                  'dd-MM-yy hh:mm a',
+                                ).format(chapter.releaseDate!)
+                              : "";
+                          return ListTile(
+                            onLongPress: () {
+                              toggleSelection(index, selectedS);
+                            },
+
+                            onTap: () {
+                              if (selected.value.isEmpty) {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) {
+                                      return navigationBuilder(
+                                        index,
+                                        chapObjList[0].scrapperNCType,
+                                        chapObjList,
+                                      );
+                                      // if (chapObjList[0].scrapperNCType ==
+                                      //     MainNCTypes.COMIC) {
+                                      //   return MangaViewerScreen(
+                                      //     chapObjList: chapObjList,
+                                      //     index: index,
+                                      //     isReversed: false,
+                                      //   );
+                                      // } else {
+                                      //   return NovelViewerScreen(
+                                      //     index: index,
+                                      //     isReversed: false,
+                                      //     chapObjList: chapObjList,
+                                      //   );
+                                      // }
+                                    },
+                                  ),
+                                );
+                              } else {
+                                toggleSelection(index, selectedS);
+                              }
+                            },
+                            selected: selectedS.contains(index),
+                            selectedTileColor: Colors.blue.withOpacity(0.2),
+                            leading: chapter.progress > 95
+                                ? Icon(Icons.check_circle_outline)
+                                : null,
+                            title: Text(
+                              '${chapter.progress > 2 ? '${chapter.progress}%' : ''}${chapter.chapName}',
+                              style: TextStyle(color: appColors.cardTxt),
+                            ),
+                            subtitle: Text(
+                              '${chapter.providerName ?? ''}\n$dateStr',
+                              style: TextStyle(color: appColors.cardTxt),
+                              textScaler: TextScaler.linear(0.8),
+                            ),
+                            dense: true,
+                            trailing: Icon(
+                              Icons.download,
+                              color: appColors.cardTxt,
+                            ),
+                          );
+                        }),
+                      ],
+                    ),
+                  );
+                },
               ),
-        // : ListView.builder(
-        //     itemCount: chapObjList.length,
-        //     itemBuilder: (context, index) {
-        //       // if (index == 0)
-        //       //   return Padding(
-        //       //     padding: const EdgeInsets.all(10),
-        //       //     child: buildHeader(context),
-        //       //   );
-        //       final appColors = Theme.of(
-        //         context,
-        //       ).extension<AppThemeExtension>()!.colors;
-        //       final chapter = chapObjList[index];
-        //       final dateStr = chapter.releaseDate != null
-        //           ? DateFormat(
-        //               'dd-MM-yy hh:mm a',
-        //             ).format(chapter.releaseDate!)
-        //           : "";
-        //       return ListTile(
-        //         onTap: () => Navigator.push(
-        //           context,
-        //           MaterialPageRoute(
-        //             builder: (_) {
-        //               if (chapObjList[0].scrapperNCType ==
-        //                   MainNCTypes.COMIC) {
-        //                 return MangaViewerScreen(
-        //                   chapObjList: chapObjList,
-        //                   index: index,
-        //                   isReversed: false,
-        //                 );
-        //               } else {
-        //                 return NovelViewerScreen(
-        //                   index: index,
-        //                   isReversed: false,
-        //                   chapObjList: chapObjList,
-        //                 );
-        //               }
-        //             },
-        //           ),
-        //         ),
-        //         leading: chapter.progress > 95
-        //             ? Icon(Icons.check_circle_outline)
-        //             : null,
-        //         title: Text(
-        //           '${chapter.progress > 2 ? '${chapter.progress}%' : ''}${chapter.chapName}',
-        //           style: TextStyle(color: appColors.cardTxt),
-        //         ),
-        //         subtitle: Text(
-        //           '${chapter.providerName ?? ''}\n$dateStr',
-        //           style: TextStyle(color: appColors.cardTxt),
-        //           textScaler: TextScaler.linear(0.8),
-        //         ),
-        //         trailing: Icon(Icons.download, color: appColors.cardTxt),
-        //       );
-        //     },
-        //   ),
       ),
     );
   }
