@@ -11,14 +11,15 @@ import 'package:ak_nc/utils/models/scrapper_basic_obj.dart';
 import 'package:ak_nc/utils/scrappers/main.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:pull_to_refresh/pull_to_refresh.dart';
+// import 'package:pull_to_refresh/pull_to_refresh.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 
 class InfoScreen extends StatefulWidget {
   final Scrapper_basic_obj simpleInitData;
+  final String? openChapId;
 
-  const InfoScreen({super.key, required this.simpleInitData});
+  const InfoScreen({super.key, required this.simpleInitData, this.openChapId});
 
   @override
   State<InfoScreen> createState() => _InfoScreenState();
@@ -29,14 +30,17 @@ class _InfoScreenState extends State<InfoScreen> {
   bool isLoading = true;
   NCObj? ncObj;
   List<ChapterObj> chapObjList = [];
-  final RefreshController _refreshController = RefreshController();
+  // final RefreshController _refreshController = RefreshController();
+  final GlobalKey<RefreshIndicatorState> _refreshKey =
+      GlobalKey<RefreshIndicatorState>();
   final ValueNotifier<bool> isFav = ValueNotifier(true);
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _refreshController.requestRefresh();
+      // _refreshController.requestRefresh();
+      _refreshKey.currentState?.show();
     });
   }
 
@@ -61,6 +65,32 @@ class _InfoScreenState extends State<InfoScreen> {
         chapObjList = infoPageData.chapObjList;
         isFav.value = isfav;
       });
+
+      if (widget.openChapId != null) {
+        int index = infoPageData.chapObjList.indexWhere(
+          (e) => e.chapId == widget.openChapId,
+        );
+        if (index != -1) {
+          await Future.delayed(Duration(microseconds: 500));
+          if (mounted) {
+            Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) {
+                  return navigationBuilder(
+                    index,
+                    infoPageData.chapObjList[0].scrapperNCType,
+                    infoPageData.chapObjList,
+                  );
+                },
+              ),
+            );
+          }
+        }
+      }
+
+      // Navigator.of(context).push(
+      //   MaterialPageRoute(builder: (context) => ),
+      // );
     } catch (e) {
       setState(() {
         isLoading = false;
@@ -68,7 +98,7 @@ class _InfoScreenState extends State<InfoScreen> {
         chapObjList = [];
       });
     } finally {
-      _refreshController.refreshCompleted();
+      // _refreshController.refreshCompleted();
     }
   }
 
@@ -85,132 +115,132 @@ class _InfoScreenState extends State<InfoScreen> {
     await DatabaseProvider.appDatabase.setNCFav(ncObj!.NCId!, val);
   }
 
-  Widget buildHeader(BuildContext context) {
-    final appColors = Theme.of(context).extension<AppThemeExtension>()!.colors;
+  // Widget buildHeader(BuildContext context) {
+  //   final appColors = Theme.of(context).extension<AppThemeExtension>()!.colors;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(10),
-              child: Hero(
-                tag: widget.simpleInitData.thumbnail,
-                child: CachedNetworkImage(
-                  fit: BoxFit.cover,
-                  imageUrl: ncObj?.thumbnail ?? widget.simpleInitData.thumbnail,
-                  width: 120,
-                  height: 160,
-                  progressIndicatorBuilder: (context, url, progress) =>
-                      CircularProgressIndicator(value: progress.progress),
-                  errorWidget: (context, url, error) => Icon(Icons.error),
-                ),
-              ),
-            ),
-            SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    ncObj?.title ?? widget.simpleInitData.name,
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
-                  ),
-                  if (ncObj?.author != null)
-                    Row(
-                      children: [
-                        Icon(Icons.person, size: 16),
-                        SizedBox(width: 5),
-                        Expanded(child: Text(ncObj!.author!)),
-                      ],
-                    ),
-                  Row(
-                    children: [
-                      Icon(Icons.book, size: 16),
-                      SizedBox(width: 5),
-                      Expanded(
-                        child: Text(
-                          '${ncObj?.scrapperNCType.name}.${ncObj?.scrapperId}',
-                        ),
-                      ),
-                    ],
-                  ),
-                  if (ncObj?.status?.name != null)
-                    Row(
-                      children: [
-                        Icon(Icons.edit, size: 16),
-                        SizedBox(width: 5),
-                        Text(ncObj!.status!.name!),
-                      ],
-                    ),
-                ],
-              ),
-            ),
-          ],
-        ),
-        SizedBox(height: 10),
-        Wrap(
-          spacing: 6,
-          children: (ncObj?.tags?.split(",") ?? [])
-              .map((tag) => Chip(label: Text(tag.trim())))
-              .toList(),
-        ),
-        SizedBox(height: 10),
-        ExpandableText(
-          text: ncObj?.description ?? "",
-          btnTxtstyle: TextStyle(color: appColors.primary),
-        ),
-        SizedBox(height: 10),
-        Row(
-          children: [
-            Expanded(
-              // child: FavBtn(isFav: isFav, onChange: _favHandler),
-              child: Container(
-                // padding: EdgeInsets.symmetric(vertical: 8),
-                decoration: BoxDecoration(
-                  color: appColors.primary,
-                  borderRadius: BorderRadius.circular(30),
-                ),
-                alignment: Alignment.center,
-                child: FavBtn(
-                  isFav: isFav,
-                  onChange: _favHandler,
-                  color: appColors.primaryTxt,
-                ),
-              ),
-            ),
-            // FavBtn(isFav: isFav, onChange: _favHandler),
-            IconButton(
-              onPressed: _openExternal,
-              icon: Chip(
-                label: Icon(Icons.public, color: appColors.primaryTxt),
-                backgroundColor: appColors.primary,
-              ),
-            ),
-            IconButton(
-              onPressed: () {},
-              icon: Chip(
-                label: Icon(Icons.swap_calls, color: appColors.primaryTxt),
-                backgroundColor: appColors.primary,
-              ),
-            ),
-            IconButton(
-              onPressed: () {},
-              icon: Chip(
-                label: Icon(Icons.search, color: appColors.primaryTxt),
-                backgroundColor: appColors.primary,
-              ),
-            ),
-          ],
-        ),
-        SizedBox(height: 10),
-        Text('Total: ${chapObjList.length} chapters'),
-        SizedBox(height: 10),
-      ],
-    );
-  }
+  //   return Column(
+  //     // crossAxisAlignment: CrossAxisAlignment.start,
+  //     children: [
+  //       Row(
+  //         crossAxisAlignment: CrossAxisAlignment.start,
+  //         children: [
+  //           ClipRRect(
+  //             borderRadius: BorderRadius.circular(10),
+  //             child: Hero(
+  //               tag: widget.simpleInitData.thumbnail,
+  //               child: CachedNetworkImage(
+  //                 fit: BoxFit.cover,
+  //                 imageUrl: ncObj?.thumbnail ?? widget.simpleInitData.thumbnail,
+  //                 width: 120,
+  //                 height: 160,
+  //                 progressIndicatorBuilder: (context, url, progress) =>
+  //                     CircularProgressIndicator(value: progress.progress),
+  //                 errorWidget: (context, url, error) => Icon(Icons.error),
+  //               ),
+  //             ),
+  //           ),
+  //           SizedBox(width: 10),
+  //           Expanded(
+  //             child: Column(
+  //               crossAxisAlignment: CrossAxisAlignment.start,
+  //               children: [
+  //                 Text(
+  //                   ncObj?.title ?? widget.simpleInitData.name,
+  //                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+  //                 ),
+  //                 if (ncObj?.author != null)
+  //                   Row(
+  //                     children: [
+  //                       Icon(Icons.person, size: 16),
+  //                       SizedBox(width: 5),
+  //                       Expanded(child: Text(ncObj!.author!)),
+  //                     ],
+  //                   ),
+  //                 Row(
+  //                   children: [
+  //                     Icon(Icons.book, size: 16),
+  //                     SizedBox(width: 5),
+  //                     Expanded(
+  //                       child: Text(
+  //                         '${ncObj?.scrapperNCType.name}.${ncObj?.scrapperId}',
+  //                       ),
+  //                     ),
+  //                   ],
+  //                 ),
+  //                 if (ncObj?.status?.name != null)
+  //                   Row(
+  //                     children: [
+  //                       Icon(Icons.edit, size: 16),
+  //                       SizedBox(width: 5),
+  //                       Text(ncObj!.status!.name!),
+  //                     ],
+  //                   ),
+  //               ],
+  //             ),
+  //           ),
+  //         ],
+  //       ),
+  //       SizedBox(height: 10),
+  //       Wrap(
+  //         spacing: 6,
+  //         children: (ncObj?.tags?.split(",") ?? [])
+  //             .map((tag) => Chip(label: Text(tag.trim())))
+  //             .toList(),
+  //       ),
+  //       SizedBox(height: 10),
+  //       ExpandableText(
+  //         text: ncObj?.description ?? "",
+  //         btnTxtstyle: TextStyle(color: appColors.primary),
+  //       ),
+  //       SizedBox(height: 10),
+  //       Row(
+  //         children: [
+  //           Expanded(
+  //             // child: FavBtn(isFav: isFav, onChange: _favHandler),
+  //             child: Container(
+  //               // padding: EdgeInsets.symmetric(vertical: 8),
+  //               decoration: BoxDecoration(
+  //                 color: appColors.primary,
+  //                 borderRadius: BorderRadius.circular(30),
+  //               ),
+  //               alignment: Alignment.center,
+  //               child: FavBtn(
+  //                 isFav: isFav,
+  //                 onChange: _favHandler,
+  //                 color: appColors.primaryTxt,
+  //               ),
+  //             ),
+  //           ),
+  //           // FavBtn(isFav: isFav, onChange: _favHandler),
+  //           IconButton(
+  //             onPressed: _openExternal,
+  //             icon: Chip(
+  //               label: Icon(Icons.public, color: appColors.primaryTxt),
+  //               backgroundColor: appColors.primary,
+  //             ),
+  //           ),
+  //           IconButton(
+  //             onPressed: () {},
+  //             icon: Chip(
+  //               label: Icon(Icons.swap_calls, color: appColors.primaryTxt),
+  //               backgroundColor: appColors.primary,
+  //             ),
+  //           ),
+  //           IconButton(
+  //             onPressed: () {},
+  //             icon: Chip(
+  //               label: Icon(Icons.search, color: appColors.primaryTxt),
+  //               backgroundColor: appColors.primary,
+  //             ),
+  //           ),
+  //         ],
+  //       ),
+  //       SizedBox(height: 10),
+  //       Text('Total: ${chapObjList.length} chapters'),
+  //       SizedBox(height: 10),
+  //     ],
+  //   );
+  // }
 
   // Widget buildChapterTile(int index) {
   //   final appColors = Theme.of(context).extension<AppThemeExtension>()!.colors;
@@ -257,22 +287,49 @@ class _InfoScreenState extends State<InfoScreen> {
   //   );
   // }
 
+  Widget navigationBuilder(
+    int index,
+    MainNCTypes scrapperNCType,
+    List<ChapterObj> chapObjList,
+  ) {
+    if (scrapperNCType == MainNCTypes.COMIC) {
+      return MangaViewerScreen(
+        chapObjList: chapObjList,
+        index: index,
+        isReversed: false,
+      );
+    } else {
+      return NovelViewerScreen(
+        index: index,
+        isReversed: false,
+        chapObjList: chapObjList,
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final appColors = Theme.of(context).extension<AppThemeExtension>()!.colors;
     return Scaffold(
       appBar: AppBar(title: Text(widget.simpleInitData.name)),
-      body: SmartRefresher(
-        controller: _refreshController,
-        enablePullDown: true,
+
+      // body: SmartRefresher(
+      //   controller: _refreshController,
+      //   enablePullDown: true,
+      //   onRefresh: () async {
+      //     await loadData(!firstInit);
+      //     if (firstInit) setState(() => firstInit = false);
+      //   },
+      body: RefreshIndicator(
+        key: _refreshKey,
         onRefresh: () async {
           await loadData(!firstInit);
           if (firstInit) setState(() => firstInit = false);
         },
-        header: WaterDropHeader(complete: Text("Loading complete")),
         child: isLoading
             ? Center(child: CircularProgressIndicator())
             : ListView(
+                padding: EdgeInsets.all(10),
                 children: [
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -430,20 +487,25 @@ class _InfoScreenState extends State<InfoScreen> {
                         context,
                         MaterialPageRoute(
                           builder: (_) {
-                            if (chapObjList[0].scrapperNCType ==
-                                MainNCTypes.COMIC) {
-                              return MangaViewerScreen(
-                                chapObjList: chapObjList,
-                                index: index,
-                                isReversed: false,
-                              );
-                            } else {
-                              return NovelViewerScreen(
-                                index: index,
-                                isReversed: false,
-                                chapObjList: chapObjList,
-                              );
-                            }
+                            return navigationBuilder(
+                              index,
+                              chapObjList[0].scrapperNCType,
+                              chapObjList,
+                            );
+                            // if (chapObjList[0].scrapperNCType ==
+                            //     MainNCTypes.COMIC) {
+                            //   return MangaViewerScreen(
+                            //     chapObjList: chapObjList,
+                            //     index: index,
+                            //     isReversed: false,
+                            //   );
+                            // } else {
+                            //   return NovelViewerScreen(
+                            //     index: index,
+                            //     isReversed: false,
+                            //     chapObjList: chapObjList,
+                            //   );
+                            // }
                           },
                         ),
                       ),
