@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:ak_nc/components/ProgressiveImage.dart';
 import 'package:ak_nc/components/TwoBtnRow.dart';
+import 'package:ak_nc/db/db.dart';
 import 'package:ak_nc/utils/abstract_class/Scrapper.dart';
-import 'package:ak_nc/utils/helperClass/Throttler.dart';
 import 'package:ak_nc/utils/models/chapter_obj.dart';
 import 'package:ak_nc/utils/scrappers/main.dart';
 import 'package:battery_plus/battery_plus.dart';
@@ -11,6 +11,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
+import 'package:ak_nc/utils/helperClass/Debouncer.dart';
 
 class MangaViewerScreen extends StatefulWidget {
   final int index;
@@ -29,6 +30,7 @@ class MangaViewerScreen extends StatefulWidget {
 
 class _MangaViewerScreenState extends State<MangaViewerScreen> {
   final Battery _battery = Battery();
+  final debouncer = Debouncer(delay: Duration(milliseconds: 500));
 
   late Timer _timer;
   late StreamSubscription<BatteryState> _batteryStateSubscription;
@@ -59,6 +61,12 @@ class _MangaViewerScreenState extends State<MangaViewerScreen> {
       }
 
       mangaImgList.value = imgList;
+
+      await DatabaseProvider.appDatabase.setNCHistory(
+        chapterObj.NCId,
+        chapterObj.chapId,
+        null,
+      );
     } catch (e) {
       print(e);
     } finally {
@@ -150,6 +158,16 @@ class _MangaViewerScreenState extends State<MangaViewerScreen> {
       _scrollController.position.maxScrollExtent,
       _scrollController.position.pixels,
     );
+    double progress =
+        ((_scrollController.position.pixels /
+            _scrollController.position.maxScrollExtent) *
+        100);
+    ChapterObj chapterObj = widget.chapObjList[selectedIndex.value];
+    DatabaseProvider.appDatabase.setNCHistory(
+      chapterObj.NCId,
+      chapterObj.chapId,
+      progress.toInt(),
+    );
   }
 
   @override
@@ -162,7 +180,9 @@ class _MangaViewerScreenState extends State<MangaViewerScreen> {
     loadBatteryData();
     setTime();
     _scrollController.addListener(() {
-      setReadingProgressVal();
+      debouncer.run((value) {
+        setReadingProgressVal();
+      }, null);
     });
   }
 
