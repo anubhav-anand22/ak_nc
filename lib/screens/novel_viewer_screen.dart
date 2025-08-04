@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:ak_nc/components/ProgressiveImage.dart';
 import 'package:ak_nc/components/TwoBtnRow.dart';
@@ -11,6 +12,7 @@ import 'package:battery_plus/battery_plus.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_tts/flutter_tts.dart';
 import 'package:intl/intl.dart';
 import 'package:ak_nc/utils/helperClass/Debouncer.dart';
 
@@ -31,11 +33,15 @@ class NovelViewerScreen extends StatefulWidget {
 
 class _NovelViewerScreenState extends State<NovelViewerScreen> {
   final Battery _battery = Battery();
+  final FlutterTts flutterTts = FlutterTts();
   final debouncer = Debouncer(delay: Duration(milliseconds: 500));
 
   late Timer _timer;
   late StreamSubscription<BatteryState> _batteryStateSubscription;
 
+  // bool isPaused = true;
+
+  final ValueNotifier<bool> isPaused = ValueNotifier(true);
   final ValueNotifier<List<String>?> novelParaList = ValueNotifier([]);
   final ValueNotifier<bool> isFetchingListData = ValueNotifier(true);
   final ValueNotifier<int> selectedIndex = ValueNotifier(0);
@@ -106,6 +112,7 @@ class _NovelViewerScreenState extends State<NovelViewerScreen> {
   }
 
   void showBottomSheet(String url, int index) {
+    final appColors = Theme.of(context).extension<AppThemeExtension>()!.colors;
     showModalBottomSheet(
       context: context,
       builder: (BuildContext context) {
@@ -119,11 +126,90 @@ class _NovelViewerScreenState extends State<NovelViewerScreen> {
                 widget.chapObjList[selectedIndex.value].chapName,
                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
               ),
-              ListTile(
-                leading: Icon(Icons.share),
-                title: Text("Download"),
-                onTap: () {
-                  print("not implemented");
+              // ListTile(
+              //   leading: Icon(Icons.share),
+              //   title: Text("Download"),
+              //   onTap: () {
+              //     print("not implemented");
+              //   },
+              // ),
+              SizedBox(height: 10,),
+              ValueListenableBuilder(
+                valueListenable: isPaused,
+                builder: (context, isPausedS, _) {
+                  return Column(
+                    children: [
+                      ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: appColors.primary,
+                        ),
+                        onPressed: () async {
+                          if (isPausedS) {
+                            String text =
+                                novelParaList.value
+                                    ?.sublist(index)
+                                    .join("\n") ??
+                                "";
+                            int max =
+                                (await flutterTts.getMaxSpeechInputLength) ?? 0;
+                            text = text.substring(0, max);
+                            print(text.length);
+                            print(max);
+                            print(text.substring(0, 100));
+                            // flutterTts.setVolume(volume)
+                            print(await flutterTts.speak(text));
+                          } else {
+                            await flutterTts.stop();
+                          }
+                        },
+                        child: SizedBox(
+                          width: double.infinity,
+                          child: isPausedS
+                              ? Text(
+                                  "Start speech from \"${novelParaList.value?[index].substring(0, 10) ?? ""}\"",
+                                  style: TextStyle(color: appColors.primaryTxt),
+                                )
+                              : Text(
+                                  "Pause speech",
+                                  style: TextStyle(color: appColors.primaryTxt),
+                                ),
+                        ),
+                      ),
+                      ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: appColors.primary,
+                        ),
+                        onPressed: () async {
+                          if (isPausedS) {
+                            String text =
+                                novelParaList.value?.toList().join("\n") ?? "";
+                            int max =
+                                (await flutterTts.getMaxSpeechInputLength) ?? 0;
+                            text = text.substring(0, max);
+                            print(text.length);
+                            print(max);
+                            print(text.substring(0, 100));
+                            // flutterTts.setVolume(volume)
+                            print(await flutterTts.speak(text));
+                          } else {
+                            await flutterTts.stop();
+                          }
+                        },
+                        child: SizedBox(
+                          width: double.infinity,
+                          child: isPausedS
+                              ? Text(
+                                  "Start speech from start",
+                                  style: TextStyle(color: appColors.primaryTxt),
+                                )
+                              : Text(
+                                  "Pause speech",
+                                  style: TextStyle(color: appColors.primaryTxt),
+                                ),
+                        ),
+                      ),
+                    ],
+                  );
                 },
               ),
             ],
@@ -176,6 +262,40 @@ class _NovelViewerScreenState extends State<NovelViewerScreen> {
     );
   }
 
+  void initTts() async {
+    // important!
+    await flutterTts.awaitSpeakCompletion(true);
+    await Future.delayed(Duration(milliseconds: 300));
+    await flutterTts.setLanguage("en-US");
+    await flutterTts.setPitch(1.0);
+    await flutterTts.setSpeechRate(0.5);
+    print(await flutterTts.setEngine("en-US"));
+    flutterTts.setErrorHandler((msg) {
+      print("TTS ERROR: $msg");
+      isPaused.value = true;
+      // isPaused.value = true;
+    });
+    flutterTts.setStartHandler(() {
+      print("Speech started");
+      isPaused.value = false;
+    });
+    flutterTts.setCompletionHandler(() {
+      print("Speech completed");
+    });
+    flutterTts.setCancelHandler(() {
+      print("Speech cancelled");
+      isPaused.value = true;
+    });
+    flutterTts.setPauseHandler(() {
+      print("Speech paused");
+      isPaused.value = true;
+    });
+    flutterTts.setContinueHandler(() {
+      print("Speech continue");
+      isPaused.value = false;
+    });
+  }
+
   @override
   void initState() {
     super.initState();
@@ -191,6 +311,12 @@ class _NovelViewerScreenState extends State<NovelViewerScreen> {
         setReadingProgressVal();
       }, null);
     });
+    if (Platform.isAndroid) {
+      flutterTts.getDefaultEngine;
+      flutterTts.getDefaultVoice;
+      // _getDefaultVoice();
+    }
+    initTts();
   }
 
   @override
@@ -199,6 +325,7 @@ class _NovelViewerScreenState extends State<NovelViewerScreen> {
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     _timer.cancel();
     _batteryStateSubscription.cancel();
+    flutterTts.stop();
     super.dispose();
   }
 
