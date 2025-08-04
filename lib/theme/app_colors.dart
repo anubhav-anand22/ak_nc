@@ -7,6 +7,10 @@ class AppColors {
   final Color cardTxt;
   final Color primary;
   final Color primaryTxt;
+  final Color danger;
+  final Color dangerTxt;
+  final Color success;
+  final Color successTxt;
 
   const AppColors({
     required this.bg,
@@ -15,5 +19,9 @@ class AppColors {
     required this.cardTxt,
     required this.primary,
     required this.primaryTxt,
+    required this.danger,
+    required this.dangerTxt,
+    required this.success,
+    required this.successTxt,
   });
 }
