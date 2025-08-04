@@ -114,6 +114,13 @@ class TmpDatabase extends _$TmpDatabase {
     }
   }
 
+  Future<void> clearDb() async {
+    await transaction(() async {
+      await delete(imgList).go();
+      await delete(novelParaList).go();
+    });
+  }
+
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onUpgrade: (migrator, from, to) async {
