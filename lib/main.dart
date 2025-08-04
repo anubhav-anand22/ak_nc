@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:ak_nc/db/db.dart';
 import 'package:ak_nc/screens/history_screen.dart';
 import 'package:ak_nc/screens/update_screen.dart';
@@ -5,9 +7,12 @@ import 'package:ak_nc/theme/app_colors.dart';
 import 'package:ak_nc/theme/app_theme_extension.dart';
 import 'package:ak_nc/utils/helperClass/SvgStrokePainter.dart';
 import 'package:ak_nc/utils/helperFn/requestNotificationPermission.dart';
+import 'package:ak_nc/utils/helperFn/showInitialDisclaimer.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import "screens/explore_screen.dart";
 import 'screens/home_screen.dart';
 import 'screens/setting_screen.dart';
@@ -78,38 +83,67 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
 }
 
 class BottomTabNavigation extends StatefulWidget {
+  const BottomTabNavigation({super.key});
+
   @override
-  _BottomTabNavigationState createState() => _BottomTabNavigationState();
+  State<BottomTabNavigation> createState() => _BottomTabNavigationState();
 }
 
 class _BottomTabNavigationState extends State<BottomTabNavigation> {
   int _currentIndex = 0;
+  final homeBtnClickCountOnFocus = ValueNotifier<int>(0);
 
-  final List<Widget> _screens = [
-    HomeScreen(),
-    UpdateScreen(),
-    HistoryScreen(),
-    ExploreScreen(),
-    SettingScreen(),
-  ];
+  late final List<Widget> _screens;
+
+  void checkIfFirstInit() async {
+    SharedPreferences pref = await SharedPreferences.getInstance();
+
+    bool? isFirstInit = pref.getBool("IS_FIRST_INIT");
+
+    if ((isFirstInit == null || isFirstInit == true) && mounted) {
+      if (await showInitialDisclaimer(context) == false) {
+        // SystemNavigator.pop();
+        await DatabaseProvider.closeAll();
+        exit(0);
+      } else {
+        pref.setBool("IS_FIRST_INIT", false);
+      }
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _screens = [
+      HomeScreen(homeBtnClickCountOnFocus: homeBtnClickCountOnFocus),
+      const UpdateScreen(),
+      const HistoryScreen(),
+      ExploreScreen(),
+      SettingScreen(),
+    ];
+    checkIfFirstInit();
+  }
+
+  void _onTabTapped(int index) {
+    if (_currentIndex == index && index == 0) {
+      homeBtnClickCountOnFocus.value++;
+    }
+    setState(() => _currentIndex = index);
+  }
 
   @override
   Widget build(BuildContext context) {
-    AppColors appColors = Theme.of(
-      context,
-    ).extension<AppThemeExtension>()!.colors;
+    final appColors = Theme.of(context).extension<AppThemeExtension>()!.colors;
+
     return Scaffold(
-      // body: _screens[_currentIndex],
       backgroundColor: appColors.bg,
       body: IndexedStack(index: _currentIndex, children: _screens),
       bottomNavigationBar: BottomNavigationBar(
-        // backgroundColor: appColors.bg,
         type: BottomNavigationBarType.fixed,
-        // selectedItemColor: appColors.txt,
-        // unselectedItemColor: appColors.cardTxt,
         currentIndex: _currentIndex,
-        onTap: (index) => setState(() => _currentIndex = index),
-        items: [
+        onTap: _onTabTapped,
+        selectedItemColor: appColors.primary,
+        items: const [
           BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Home'),
           BottomNavigationBarItem(icon: Icon(Icons.refresh), label: 'Update'),
           BottomNavigationBarItem(icon: Icon(Icons.history), label: 'History'),
@@ -123,6 +157,62 @@ class _BottomTabNavigationState extends State<BottomTabNavigation> {
     );
   }
 }
+
+// class BottomTabNavigation extends StatefulWidget {
+//   @override
+//   _BottomTabNavigationState createState() => _BottomTabNavigationState();
+// }
+
+// class _BottomTabNavigationState extends State<BottomTabNavigation> {
+//   int _currentIndex = 0;
+//   final ValueNotifier<int> homeBtnClickCountOnFocus = ValueNotifier(0);
+
+//   @override
+//   Widget build(BuildContext context) {
+//     AppColors appColors = Theme.of(
+//       context,
+//     ).extension<AppThemeExtension>()!.colors;
+
+//     final List<Widget> screens = [
+//       HomeScreen(homeBtnClickCountOnFocus: homeBtnClickCountOnFocus),
+//       UpdateScreen(),
+//       HistoryScreen(),
+//       ExploreScreen(),
+//       SettingScreen(),
+//     ];
+//     return Scaffold(
+//       // body: _screens[_currentIndex],
+//       backgroundColor: appColors.bg,
+//       body: IndexedStack(index: _currentIndex, children: screens),
+//       bottomNavigationBar: BottomNavigationBar(
+//         // backgroundColor: appColors.bg,
+//         type: BottomNavigationBarType.fixed,
+//         // selectedItemColor: appColors.txt,
+//         // unselectedItemColor: appColors.cardTxt,
+//         currentIndex: _currentIndex,
+//         onTap: (index) {
+//           setState(() => _currentIndex = index);
+//           if (_currentIndex == index) {
+//             if (index == 0) {
+//               homeBtnClickCountOnFocus.value =
+//                   homeBtnClickCountOnFocus.value + 1;
+//             }
+//           }
+//         },
+//         items: [
+//           BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Home'),
+//           BottomNavigationBarItem(icon: Icon(Icons.refresh), label: 'Update'),
+//           BottomNavigationBarItem(icon: Icon(Icons.history), label: 'History'),
+//           BottomNavigationBarItem(icon: Icon(Icons.explore), label: 'Explore'),
+//           BottomNavigationBarItem(
+//             icon: Icon(Icons.settings),
+//             label: 'Settings',
+//           ),
+//         ],
+//       ),
+//     );
+//   }
+// }
 
 class SplashScreen extends StatefulWidget {
   @override
