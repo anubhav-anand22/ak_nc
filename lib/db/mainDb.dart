@@ -280,6 +280,14 @@ class AppDatabase extends _$AppDatabase {
     // return ncList;
   }
 
+  Future<void> clearDb() async {
+    await transaction(() async {
+      await delete(chapTable).go();
+      await delete(nCTable).go();
+      await delete(updateNCTable).go();
+    });
+  }
+
   Future<NCObj?> getNC(String NCId) async {
     try {
       print("getting nc data");
@@ -555,6 +563,26 @@ class AppDatabase extends _$AppDatabase {
     }).toList();
   }
 
+  Future<List<ChapterObj>> getAllChapterList() async {
+    // final rows = await select(chapTable).get();
+    final rows = await (select(chapTable)).get();
+    return rows.map((chapTableObj) {
+      return ChapterObj(
+        NCId: chapTableObj.NCId,
+        chapUrl: chapTableObj.chapUrl,
+        chapName: chapTableObj.chapName,
+        chapId: chapTableObj.chapId,
+        scrapperId: chapTableObj.scrapperId,
+        providerName: chapTableObj.providerName,
+        scrapperNCType: chapTableObj.scrapperNCType,
+        chapSortNum: chapTableObj.chapSortNum,
+        progress: chapTableObj.progress,
+        isDownloaded: chapTableObj.isDownloaded,
+        releaseDate: chapTableObj.releaseDate,
+      );
+    }).toList();
+  }
+
   Future<ChapterObj?> getChapter(String chapId) async {
     final chapTableObj =
         await (select(chapTable)
@@ -585,6 +613,22 @@ class AppDatabase extends _$AppDatabase {
               ..limit(1))
             .getSingleOrNull()) !=
         null;
+  }
+
+  Future<void> markChaptersAsComplete(List<String> chapIdList) async {
+    if (chapIdList.isEmpty) return;
+
+    await (update(chapTable)
+          ..where((chapObj) => chapObj.chapId.isIn(chapIdList)))
+        .write(ChapTableCompanion(progress: Value(100)));
+  }
+
+  Future<void> markChaptersAsUncompleted(List<String> chapIdList) async {
+    if (chapIdList.isEmpty) return;
+
+    await (update(chapTable)
+          ..where((chapObj) => chapObj.chapId.isIn(chapIdList)))
+        .write(ChapTableCompanion(progress: Value(0)));
   }
 
   // --------------------------------[CHAP END]--------------------------------------------------
