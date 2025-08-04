@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:ak_nc/components/NCMainItem.dart';
 import 'package:ak_nc/db/db.dart';
+import 'package:ak_nc/theme/app_theme_extension.dart';
+import 'package:ak_nc/utils/enum/MainNCTypes.dart';
 import 'package:ak_nc/utils/models/nc_sort_and_filter.dart';
 import 'package:ak_nc/utils/models/nc_obj.dart';
 import 'package:ak_nc/utils/models/nc_obj_chap-num_download-num.dart';
@@ -12,11 +14,17 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../utils/scrappers/manga/manga_park/main.dart';
 
 class HomeScreen extends StatefulWidget {
+  final ValueNotifier<int> homeBtnClickCountOnFocus;
+
+  const HomeScreen({super.key, required this.homeBtnClickCountOnFocus});
+
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  List<NCObjChapNumDownloadNum> ncListPerma = [];
+
   ValueNotifier<List<NCObjChapNumDownloadNum>> ncList = ValueNotifier([]);
   ValueNotifier<NCSortAndFilter> sortAndFilter = ValueNotifier(
     NCSortAndFilter(sortBy: "Name"),
@@ -25,8 +33,9 @@ class _HomeScreenState extends State<HomeScreen> {
       GlobalKey<RefreshIndicatorState>();
 
   Future<void> loadInitData() async {
-    ncList.value = (await DatabaseProvider.appDatabase
+    ncListPerma = (await DatabaseProvider.appDatabase
         .getNCListWithChapAndDownloadNum());
+    ncList.value = [...ncListPerma];
     final prefs = await SharedPreferences.getInstance();
     String? sortAndFilterStoredData = prefs.getString("sort_and_filter");
     if (sortAndFilterStoredData != null) {
@@ -37,7 +46,8 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void sortAndFilterHandler({bool init = false}) async {
-    List<NCObjChapNumDownloadNum> list = [...ncList.value];
+    // List<NCObjChapNumDownloadNum> list = [...ncList.value];
+    List<NCObjChapNumDownloadNum> list = [...ncListPerma];
     list.sort((a, b) {
       switch (sortAndFilter.value.sortBy) {
         case "Name":
@@ -59,6 +69,38 @@ class _HomeScreenState extends State<HomeScreen> {
       }
     });
 
+    print(sortAndFilter.value.showComic);
+    print(sortAndFilter.value.showNovel);
+    print(sortAndFilter.value.sortBy);
+    print(sortAndFilter.value.sortOrderAce);
+    print(list.length);
+
+    if (!sortAndFilter.value.showComic) {
+      // List<String> l = [...hiddenList.value];
+      // for (var i in list) {
+      //   if (i.ncObj.scrapperNCType == MainNCTypes.COMIC) {
+      //     l.add(i.ncObj.NCId);
+      //   }
+      // }
+      // hiddenList.value = l;
+      list = ncListPerma
+          .where((e) => e.ncObj.scrapperNCType != MainNCTypes.COMIC)
+          .toList();
+    }
+    if (!sortAndFilter.value.showNovel) {
+      // List<String> l = [...hiddenList.value];
+      // for (var i in list) {
+      //   if (i.ncObj.scrapperNCType == MainNCTypes.NOVEL) {
+      //     l.add(i.ncObj.NCId);
+      //   }
+      // }
+      // hiddenList.value = l;
+      list = ncListPerma
+          .where((e) => e.ncObj.scrapperNCType != MainNCTypes.NOVEL)
+          .toList();
+    }
+    print(list.length);
+
     if (sortAndFilter.value.sortOrderAce) {
       ncList.value = list;
     } else {
@@ -78,6 +120,11 @@ class _HomeScreenState extends State<HomeScreen> {
     sortAndFilter.addListener(sortAndFilterHandler);
   }
 
+  void onHomeBtnClickCountOnFocus() {
+    // print("onHomeBtnClickCountOnFocus");
+    openSort();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -86,12 +133,14 @@ class _HomeScreenState extends State<HomeScreen> {
       _refreshKey.currentState?.show();
       loadInitData();
       reactToSortAndFilter();
+      widget.homeBtnClickCountOnFocus.addListener(onHomeBtnClickCountOnFocus);
     });
   }
 
   @override
   void dispose() {
     sortAndFilter.removeListener(sortAndFilterHandler);
+    widget.homeBtnClickCountOnFocus.removeListener(onHomeBtnClickCountOnFocus);
     super.dispose();
   }
 
@@ -103,6 +152,7 @@ class _HomeScreenState extends State<HomeScreen> {
     showModalBottomSheet(
       context: context,
       builder: (BuildContext context) {
+        final appColors = Theme.of(context).extension<AppThemeExtension>()!.colors;
         return Container(
           padding: EdgeInsets.all(16),
           height: 300,
@@ -185,6 +235,56 @@ class _HomeScreenState extends State<HomeScreen> {
                             }
                           },
                         ),
+                      ),
+                    ],
+                  ),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          "Comic",
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                      SizedBox(width: 8),
+                      Checkbox(
+                        activeColor: appColors.primary,
+                        value: sortAndFilterR.showComic,
+                        onChanged: (bool? val) {
+                          if (val != null) {
+                            sortAndFilter.value = sortAndFilter.value.copyWith(
+                              showComic: val,
+                            );
+                          }
+                        },
+                      ),
+                    ],
+                  ),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          "Novel",
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                      SizedBox(width: 8),
+                      Checkbox(
+                        activeColor: appColors.primary,
+                        value: sortAndFilterR.showNovel,
+                        onChanged: (bool? val) {
+                          if (val != null) {
+                            sortAndFilter.value = sortAndFilter.value.copyWith(
+                              showNovel: val,
+                            );
+                          }
+                        },
                       ),
                     ],
                   ),
