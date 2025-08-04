@@ -379,7 +379,7 @@ Future<void> showProgressNotification(int progress, int max) async {
 
   await flutterLocalNotificationsPlugin.show(
     0, // ID
-    'Updating library',
+    'Updating library $progress/$max',
     '$progress/$max',
     notificationDetails,
   );
