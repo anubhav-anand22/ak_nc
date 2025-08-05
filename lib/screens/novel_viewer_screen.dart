@@ -245,6 +245,7 @@ class _NovelViewerScreenState extends State<NovelViewerScreen> {
   }
 
   void setReadingProgressVal() {
+    print("------------------ chap progress set [novel] -------------------------");
     readProgress.value = (
       _scrollController.position.maxScrollExtent,
       _scrollController.position.pixels,
