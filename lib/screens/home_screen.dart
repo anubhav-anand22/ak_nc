@@ -10,6 +10,8 @@ import 'package:ak_nc/utils/models/nc_obj_chap-num_download-num.dart';
 import 'package:ak_nc/utils/models/scrapper_basic_obj.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../utils/scrappers/manga/manga_park/main.dart';
 
@@ -24,6 +26,7 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   List<NCObjChapNumDownloadNum> ncListPerma = [];
+  String appVersion = "";
 
   ValueNotifier<List<NCObjChapNumDownloadNum>> ncList = ValueNotifier([]);
   ValueNotifier<NCSortAndFilter> sortAndFilter = ValueNotifier(
@@ -33,6 +36,11 @@ class _HomeScreenState extends State<HomeScreen> {
       GlobalKey<RefreshIndicatorState>();
 
   Future<void> loadInitData() async {
+    final info = await PackageInfo.fromPlatform();
+
+    setState(() {
+      appVersion = info.version;
+    });
     ncListPerma = (await DatabaseProvider.appDatabase
         .getNCListWithChapAndDownloadNum());
     ncList.value = [...ncListPerma];
@@ -152,7 +160,9 @@ class _HomeScreenState extends State<HomeScreen> {
     showModalBottomSheet(
       context: context,
       builder: (BuildContext context) {
-        final appColors = Theme.of(context).extension<AppThemeExtension>()!.colors;
+        final appColors = Theme.of(
+          context,
+        ).extension<AppThemeExtension>()!.colors;
         return Container(
           padding: EdgeInsets.all(16),
           height: 300,
@@ -300,9 +310,18 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     int columns = 3;
+    double screenWidth = MediaQuery.of(context).size.width;
+    double minHeight = ((screenWidth / 3) * 1.497) - 50;
     return Scaffold(
       appBar: AppBar(
-        title: Text('Home'),
+        title: Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Text('Home'),
+            SizedBox(width: 4),
+            Text("${appVersion}v", style: TextStyle(fontSize: 12)),
+          ],
+        ),
         actions: [
           IconButton(icon: Icon(Icons.sort), onPressed: openSort),
           IconButton(
@@ -321,24 +340,63 @@ class _HomeScreenState extends State<HomeScreen> {
         child: ValueListenableBuilder(
           valueListenable: ncList,
           builder: (context, ncList, _) {
-            return GridView.count(
-              crossAxisCount: columns,
-              childAspectRatio: 0.47,
-              mainAxisSpacing: 10,
-              crossAxisSpacing: 10,
-              padding: EdgeInsets.all(10),
-              children: [
-                ...List.generate(ncList.length, (index) {
-                  print(ncList[index].ncObj.title);
-                  // return Text(ncList.value[index].title);
+            return Padding(
+              padding: const EdgeInsets.all(8.0),
+              child: AlignedGridView.count(
+                crossAxisCount: 3, // Items per row (like Wrap auto-wrapping)
+                mainAxisSpacing: 8,
+                crossAxisSpacing: 8,
+                itemCount: ncList.length,
+                addAutomaticKeepAlives: true,
+                itemBuilder: (context, index) {
                   return NCMainItem(
                     ncObj: ncList[index].ncObj,
                     totalChaps: ncList[index].chapNum,
                     totalDownloadedChaps: ncList[index].downloadChapNum,
+                    minHeight: minHeight,
                   );
-                }),
-              ],
+                },
+              ),
             );
+            // return GridView.builder(
+            //   gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            //     crossAxisCount: columns,
+            //     // childAspectRatio: 0.42,
+            //     mainAxisSpacing: 10,
+            //     crossAxisSpacing: 10,
+            //   ),
+            //   shrinkWrap: true,
+
+            //   padding: EdgeInsets.all(10),
+            //   itemCount: ncList.length,
+            //   itemBuilder: (ctx, index) {
+            //     return NCMainItem(
+            //       ncObj: ncList[index].ncObj,
+            //       totalChaps: ncList[index].chapNum,
+            //       totalDownloadedChaps: ncList[index].downloadChapNum,
+            //       minHeight: minHeight,
+            //     );
+            //   },
+            // );
+            // return GridView.count(
+            //   crossAxisCount: columns,
+            //   childAspectRatio: 0.47,
+            //   mainAxisSpacing: 10,
+            //   crossAxisSpacing: 10,
+            //   padding: EdgeInsets.all(10),
+            //   children: [
+            //     ...List.generate(ncList.length, (index) {
+            //       print(ncList[index].ncObj.title);
+            //       // return Text(ncList.value[index].title);
+            //       return NCMainItem(
+            //         ncObj: ncList[index].ncObj,
+            //         totalChaps: ncList[index].chapNum,
+            //         totalDownloadedChaps: ncList[index].downloadChapNum,
+            //         minHeight: minHeight,
+            //       );
+            //     }),
+            //   ],
+            // );
           },
         ),
       ),
