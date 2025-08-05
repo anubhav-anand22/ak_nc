@@ -1,0 +1,29 @@
+{
+  "name": "ak_nc",
+  "version": "1.0.0",
+  "description": "A new Flutter project.",
+  "main": "release.js",
+  "type": "module",
+  "directories": {
+    "lib": "lib",
+    "test": "test"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/anubhav-anand22/ak_nc.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/anubhav-anand22/ak_nc/issues"
+  },
+  "homepage": "https://github.com/anubhav-anand22/ak_nc#readme",
+  "dependencies": {
+    "clipboardy": "^4.0.0",
+    "js-yaml": "^4.1.0"
+  }
+}
