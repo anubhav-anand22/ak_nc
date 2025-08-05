@@ -4,6 +4,7 @@ Future<bool?> showConfirmationDialog({
   required BuildContext context,
   String? title,
   String? subTitle,
+  String? confirmBtnTxt,
 }) {
   return showDialog<bool>(
     context: context,
@@ -17,7 +18,7 @@ Future<bool?> showConfirmationDialog({
         ),
         ElevatedButton(
           onPressed: () => Navigator.of(context).pop(true),
-          child: Text("Confirm"),
+          child: Text(confirmBtnTxt ?? "Confirm"),
         ),
       ],
     ),
