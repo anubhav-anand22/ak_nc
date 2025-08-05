@@ -75,5 +75,41 @@ class NCObj {
       'isFav': isFav,
     };
   }
+
+  NCObj copyWith({
+    String? NCId,
+    String? NCInfoPageLink,
+    String? thumbnail,
+    String? title,
+    String? description,
+    String? scrapperId,
+    String? author,
+    String? tags,
+    MainNCTypes? scrapperNCType,
+    NCStatus? status,
+    String? lastReadChapId,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    DateTime? lastReadAt,
+    bool? isFav,
+  }) {
+    return NCObj(
+      NCId: NCId ?? this.NCId,
+      NCInfoPageLink: NCInfoPageLink ?? this.NCInfoPageLink,
+      author: author ?? this.author,
+      createdAt: createdAt ?? this.createdAt,
+      description: description ?? this.description,
+      isFav: isFav ?? this.isFav,
+      lastReadAt: lastReadAt ?? this.lastReadAt,
+      lastReadChapId: lastReadChapId ?? this.lastReadChapId,
+      scrapperId: scrapperId ?? this.scrapperId,
+      scrapperNCType: scrapperNCType ?? this.scrapperNCType,
+      status: status ?? this.status,
+      tags: tags ?? this.tags,
+      thumbnail: thumbnail ?? this.thumbnail,
+      title: title ?? this.title,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
 }
 //a.split(";").map(e => `required this.${e.split(" ").at(-1)},`).join(" ")
