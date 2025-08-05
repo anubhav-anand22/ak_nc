@@ -6,6 +6,7 @@ import 'package:ak_nc/screens/update_screen.dart';
 import 'package:ak_nc/theme/app_colors.dart';
 import 'package:ak_nc/theme/app_theme_extension.dart';
 import 'package:ak_nc/utils/helperClass/SvgStrokePainter.dart';
+import 'package:ak_nc/utils/helperFn/checkForUpdate.dart';
 import 'package:ak_nc/utils/helperFn/requestNotificationPermission.dart';
 import 'package:ak_nc/utils/helperFn/showInitialDisclaimer.dart';
 import 'package:flutter/material.dart';
@@ -122,6 +123,11 @@ class _BottomTabNavigationState extends State<BottomTabNavigation> {
       SettingScreen(),
     ];
     checkIfFirstInit();
+    try {
+      checkForUpdate(ctx: context);
+    } catch (e) {
+      print(e);
+    }
   }
 
   void _onTabTapped(int index) {
