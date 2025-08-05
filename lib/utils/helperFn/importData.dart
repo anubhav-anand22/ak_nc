@@ -74,9 +74,9 @@ void importDataHelperFn(IsolateInitData isolateData) async {
     );
 
     final result = await FilePicker.platform.pickFiles(
-      allowedExtensions: ["json"],
+      // allowedExtensions: ["json"],
       dialogTitle: "Select NC backup json file",
-      type: FileType.custom,
+      // type: FileType.custom,
       withReadStream: true,
     );
 
@@ -107,7 +107,7 @@ void importDataHelperFn(IsolateInitData isolateData) async {
           exportData.ncObjList.sublist(start, end),
         );
         await showProgressNotification(end, total);
-        await Future.delayed(Duration(milliseconds: 500));
+        // await Future.delayed(Duration(milliseconds: 500));
       }
 
       p = (exportData.chapterObjList.length / c).ceil();
@@ -119,7 +119,7 @@ void importDataHelperFn(IsolateInitData isolateData) async {
           exportData.chapterObjList.sublist(start, end),
         );
         await showProgressNotification(end, total);
-        await Future.delayed(Duration(milliseconds: 500));
+        // await Future.delayed(Duration(milliseconds: 500));
       }
     } else {
       print("----------------- not a Map");
