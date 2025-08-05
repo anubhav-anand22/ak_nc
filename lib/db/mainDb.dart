@@ -356,6 +356,7 @@ class AppDatabase extends _$AppDatabase {
     String? lastReadChapId,
     int? chapProgress,
   ) async {
+    print("set nc history -------------------- ${lastReadChapId}");
     DateTime currentTime = DateTime.now();
 
     final ncObj =
