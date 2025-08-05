@@ -139,7 +139,8 @@ class TmpDatabase extends _$TmpDatabase {
       native: const DriftNativeOptions(
         // By default, `driftDatabase` from `package:drift_flutter` stores the
         // database files in `getApplicationDocumentsDirectory()`.
-        databaseDirectory: getTemporaryDirectory,
+        databaseDirectory: getApplicationSupportDirectory,
+        // databaseDirectory: getTemporaryDirectory,
       ),
       // If you need web support, see https://drift.simonbinder.eu/platforms/web/
     );
