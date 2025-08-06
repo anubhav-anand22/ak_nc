@@ -6,6 +6,7 @@ import 'package:ak_nc/components/TwoBtnRow.dart';
 import 'package:ak_nc/db/db.dart';
 import 'package:ak_nc/theme/app_theme_extension.dart';
 import 'package:ak_nc/utils/abstract_class/Scrapper.dart';
+import 'package:ak_nc/utils/helperClass/PersistentLogger.dart';
 import 'package:ak_nc/utils/models/chapter_obj.dart';
 import 'package:ak_nc/utils/scrappers/main.dart';
 import 'package:battery_plus/battery_plus.dart';
@@ -35,6 +36,7 @@ class _NovelViewerScreenState extends State<NovelViewerScreen> {
   final Battery _battery = Battery();
   final FlutterTts flutterTts = FlutterTts();
   final debouncer = Debouncer(delay: Duration(milliseconds: 500));
+  final logger = PersistentLogger();
 
   late Timer _timer;
   late StreamSubscription<BatteryState> _batteryStateSubscription;
@@ -133,7 +135,7 @@ class _NovelViewerScreenState extends State<NovelViewerScreen> {
               //     print("not implemented");
               //   },
               // ),
-              SizedBox(height: 10,),
+              SizedBox(height: 10),
               ValueListenableBuilder(
                 valueListenable: isPaused,
                 builder: (context, isPausedS, _) {
@@ -145,19 +147,24 @@ class _NovelViewerScreenState extends State<NovelViewerScreen> {
                         ),
                         onPressed: () async {
                           if (isPausedS) {
-                            String text =
-                                novelParaList.value
-                                    ?.sublist(index)
-                                    .join("\n") ??
-                                "";
-                            int max =
-                                (await flutterTts.getMaxSpeechInputLength) ?? 0;
-                            text = text.substring(0, max);
-                            print(text.length);
-                            print(max);
-                            print(text.substring(0, 100));
-                            // flutterTts.setVolume(volume)
-                            print(await flutterTts.speak(text));
+                            try {
+                              String text =
+                                  novelParaList.value
+                                      ?.sublist(index)
+                                      .join("\n") ??
+                                  "";
+                              int max =
+                                  (await flutterTts.getMaxSpeechInputLength) ??
+                                  0;
+                              text = text.substring(0, max);
+                              print(text.length);
+                              print(max);
+                              print(text.substring(0, 100));
+                              // flutterTts.setVolume(volume)
+                              print(await flutterTts.speak(text));
+                            } catch (e) {
+                              logger.error("Speech error", e);
+                            }
                           } else {
                             await flutterTts.stop();
                           }
@@ -181,16 +188,22 @@ class _NovelViewerScreenState extends State<NovelViewerScreen> {
                         ),
                         onPressed: () async {
                           if (isPausedS) {
-                            String text =
-                                novelParaList.value?.toList().join("\n") ?? "";
-                            int max =
-                                (await flutterTts.getMaxSpeechInputLength) ?? 0;
-                            text = text.substring(0, max);
-                            print(text.length);
-                            print(max);
-                            print(text.substring(0, 100));
-                            // flutterTts.setVolume(volume)
-                            print(await flutterTts.speak(text));
+                            try {
+                              String text =
+                                  novelParaList.value?.toList().join("\n") ??
+                                  "";
+                              int max =
+                                  (await flutterTts.getMaxSpeechInputLength) ??
+                                  0;
+                              text = text.substring(0, max);
+                              print(text.length);
+                              print(max);
+                              print(text.substring(0, 100));
+                              // flutterTts.setVolume(volume)
+                              print(await flutterTts.speak(text));
+                            } catch (e) {
+                              logger.error("Speech error", e);
+                            }
                           } else {
                             await flutterTts.stop();
                           }
@@ -245,7 +258,9 @@ class _NovelViewerScreenState extends State<NovelViewerScreen> {
   }
 
   void setReadingProgressVal() {
-    print("------------------ chap progress set [novel] -------------------------");
+    print(
+      "------------------ chap progress set [novel] -------------------------",
+    );
     readProgress.value = (
       _scrollController.position.maxScrollExtent,
       _scrollController.position.pixels,
