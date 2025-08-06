@@ -10,7 +10,6 @@ import 'package:html/parser.dart' as html_parser;
 import 'package:html/dom.dart';
 import '../../../models/scrapper_basic_obj.dart';
 import '../../../enum/MainNCTypes.dart';
-import '../../../abstract_class/Scrapper.dart';
 
 class CN_Class implements Scrapper {
   static const String _id = "NOVEL_BIN";
@@ -53,9 +52,6 @@ class CN_Class implements Scrapper {
   ) async {
     final db = DatabaseProvider.appDatabase;
     DateTime now = DateTime.now();
-    print(
-      '--------------------------------- getting date 1 isLatest: $isLatest',
-    );
 
     NCObj? ncDbObj;
 
@@ -66,9 +62,6 @@ class CN_Class implements Scrapper {
     }
 
     if (isLatest) {
-      print(
-        '--------------------------------- getting date 3 isLatest: $isLatest',
-      );
       return await getLatestInfoPageDataHelperFn(
         isLatest,
         url,
@@ -80,9 +73,6 @@ class CN_Class implements Scrapper {
         db,
       );
     } else if (ncDbObj == null) {
-      print(
-        '--------------------------------- getting date 4 isLatest: $isLatest',
-      );
       return await getLatestInfoPageDataHelperFn(
         isLatest,
         url,
@@ -94,9 +84,6 @@ class CN_Class implements Scrapper {
         db,
       );
     } else {
-      print(
-        '--------------------------------- getting date isLatest from db: $isLatest',
-      );
       List<ChapterObj> chapObjList = await db.getChapterList(ncDbObj.NCId);
       return ScrapperInfoReturnObj(
         ncObj: ncDbObj,
@@ -126,8 +113,6 @@ class CN_Class implements Scrapper {
           },
         )
         .timeout(const Duration(seconds: 6));
-
-    print(res.statusCode);
 
     if (res.statusCode >= 300) {
       throw Exception("Novel read full http error code : ${res.statusCode}");
@@ -160,18 +145,10 @@ class CN_Class implements Scrapper {
 
   @override
   Future<(String?, List<String>?)> getNovelParas(String url) async {
-    print("5555555555555555555555555555 $url");
     var (String? dbHeaderTitle, List<String>? dbParaList) =
         await DatabaseProvider.tmpDatabase.getNovelParaList(url);
 
-    // print(dbParaList != null && dbParaList.isNotEmpty);
-    // print(dbParaList);
-
     if (dbParaList != null && dbHeaderTitle != null && dbParaList.isNotEmpty) {
-      // (String?, List<String>?) [a,b] = dbParaListData;
-      print(
-        "--------------------------------------------------------------------------------- chche hit (novel para list) -------------------",
-      );
       return (dbHeaderTitle, dbParaList);
     }
 
@@ -186,15 +163,11 @@ class CN_Class implements Scrapper {
         )
         .timeout(const Duration(seconds: 6));
 
-    print(res.statusCode);
-
     if (res.statusCode >= 300) {
       throw Exception("Novel read full http error code : ${res.statusCode}");
     }
 
     Document document = html_parser.parse(res.body);
-
-    print(res.body.length);
 
     List<Element> paras = document.querySelectorAll("#chr-content p");
 
@@ -230,7 +203,6 @@ Future<ScrapperInfoReturnObj> getLatestInfoPageDataHelperFn(
   NCObj? ncDbObj,
   AppDatabase db,
 ) async {
-  print('--------------------------------- getting date 2 isLatest: $isLatest');
   final uri = Uri.parse(url);
   var res = await http
       .get(
@@ -241,8 +213,6 @@ Future<ScrapperInfoReturnObj> getLatestInfoPageDataHelperFn(
         },
       )
       .timeout(const Duration(seconds: 6));
-
-  print(res.statusCode);
 
   if (res.statusCode >= 300) {
     throw Exception("Manga park http error code : ${res.statusCode}");
@@ -315,9 +285,6 @@ Future<ScrapperInfoReturnObj> getLatestInfoPageDataHelperFn(
   Document chapDocument = html_parser.parse(chapRes.body);
 
   List<Element> chapElList = chapDocument.querySelectorAll("a");
-
-  print("thumbnail 666666666666666666666666 ${imgEl?.attributes["data-src"] ?? ''}");
-  print(imgEl?.attributes);
 
   NCObj ncObj = NCObj(
     NCId: url,

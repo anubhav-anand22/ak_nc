@@ -43,8 +43,6 @@ class _ExploreScreenState extends State<ExploreScreen> {
       enumValues: MainNCTypes.values,
     );
 
-    print('---------------------------------------------selected $selected');
-
     if (selected != null) {
       setState(() {
         _selectedMainNCType = selected;
@@ -55,7 +53,6 @@ class _ExploreScreenState extends State<ExploreScreen> {
 
   void _onEditComplete() async {
     _stopSearch();
-    print("Setting shouldscrappersearch to true");
     setState(() {
       _shouldScrapperSearch = true;
     });
@@ -195,7 +192,6 @@ class _ExploreScreenState extends State<ExploreScreen> {
                   itemCount: currentScrappers.length,
                   itemBuilder: (context, index) {
                     Scrapper scrapper = currentScrappers[index];
-                    print(scrapper.thumbnail);
                     return ListTile(
                       title: Text(scrapper.scrapperDisplayName),
                       leading: CachedNetworkImage(

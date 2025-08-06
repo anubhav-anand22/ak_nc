@@ -11,9 +11,6 @@ import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 void checkForUpdate({required BuildContext ctx}) async {
-  print(
-    "checking for update----------------------------------------------------------------------------------------------------",
-  );
   String url =
       "https://api.github.com/repos/anubhav-anand22/ak_nc_release/releases";
 
@@ -24,8 +21,6 @@ void checkForUpdate({required BuildContext ctx}) async {
     },
   );
 
-  print("get github response");
-
   if (response.statusCode != 200) return;
 
   final body = response.body;
@@ -33,14 +28,10 @@ void checkForUpdate({required BuildContext ctx}) async {
   final data = json.decode(body);
   final firstItem = data[0];
 
-  print("decode github");
-
   final info = await PackageInfo.fromPlatform();
 
   final currentAppVersion = info.version;
   final newAppVersion = firstItem["tag_name"];
-
-  print("comparing versions");
 
   final compared = compareVersions(currentAppVersion, newAppVersion);
 
@@ -54,22 +45,17 @@ void checkForUpdate({required BuildContext ctx}) async {
     confirmBtnTxt: "Download",
   );
 
-  print("downloading apk");
-
   String? apkUrl = firstItem["assets"][0]["browser_download_url"];
 
   if (download == false || apkUrl == null) return;
 
   if (await Permission.manageExternalStorage.isGranted) {
-    print("Full storage access granted.");
   } else {
     final result = await Permission.manageExternalStorage.request();
     if (result.isGranted) {
-      print("Permission granted after request.");
     } else if (result.isPermanentlyDenied) {
       await openAppSettings(); // User must enable manually
     } else {
-      print("Permission denied.");
       return;
     }
   }
@@ -98,7 +84,6 @@ void checkForUpdate({required BuildContext ctx}) async {
 
   await deleteAllApkFiles(dir);
 
-  print("writing bytes");
 
   await file.writeAsBytes(response.bodyBytes);
   debugPrint("APK saved to $filePath");
@@ -113,18 +98,15 @@ void checkForUpdate({required BuildContext ctx}) async {
 
   if (shouldInstall == false) return;
 
-  print("installing");
 
   const platform = MethodChannel('com.yourdomain.install_permission');
 
   bool canInstall = await canInstallUnknownApps(platform);
 
   if (canInstall == false) {
-    print("opening setting");
     openInstallPermissionSettings();
   }
 
-  print("launching intent");
 
   installApk(filePath, platform);
 
@@ -136,7 +118,6 @@ void checkForUpdate({required BuildContext ctx}) async {
   // );
   // await intent.launch();
 
-  print("finish");
 }
 
 Future<void> deleteAllApkFiles(Directory? dir) async {
@@ -144,7 +125,6 @@ Future<void> deleteAllApkFiles(Directory? dir) async {
     // final dir = await getExternalStorageDirectory();
 
     if (dir == null) {
-      print('External storage directory not found.');
       return;
     }
 
@@ -155,7 +135,6 @@ Future<void> deleteAllApkFiles(Directory? dir) async {
     for (var file in apkFiles) {
       try {
         await File(file.path).delete();
-        print('Deleted: ${file.path}');
       } catch (e) {
         print('Failed to delete ${file.path}: $e');
       }
@@ -188,7 +167,6 @@ Future<void> installApk(String filePath, MethodChannel platform) async {
     final result = await platform.invokeMethod('installApk', {
       'filePath': filePath,
     });
-    print('Install intent triggered: $result');
   } on PlatformException catch (e) {
     print('Failed to trigger install: ${e.message}');
   }

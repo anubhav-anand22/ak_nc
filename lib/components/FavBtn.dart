@@ -1,16 +1,17 @@
+import 'package:ak_nc/theme/app_colors.dart';
 import 'package:ak_nc/utils/helperFn/showConfirmationDialog.dart';
 import 'package:flutter/material.dart';
 
 class FavBtn extends StatefulWidget {
   final ValueNotifier<bool> isFav;
   final ValueChanged<bool> onChange;
-  final Color? color;
+  final AppColors appColors;
 
   const FavBtn({
     super.key,
     required this.isFav,
     required this.onChange,
-    this.color,
+    required this.appColors,
   });
 
   @override
@@ -24,8 +25,6 @@ class _FavBtnState extends State<FavBtn> {
     if (newVal == false) {
       final confirmed = await showConfirmationDialog(context: context);
 
-      print(confirmed);
-
       if (confirmed == false) return;
     }
 
@@ -38,15 +37,30 @@ class _FavBtnState extends State<FavBtn> {
     return ValueListenableBuilder(
       valueListenable: widget.isFav,
       builder: (context, value, _) {
-        return IconButton(
-          onPressed: _onPressed,
-          icon: Icon(
-            value ? Icons.favorite : Icons.favorite_border,
-            color: widget.color,
+        return InkWell(
+          onTap: _onPressed,
+          child: Container(
+            padding: EdgeInsets.symmetric(vertical: 10),
+            decoration: BoxDecoration(
+              color: widget.appColors.primary,
+              borderRadius: BorderRadius.circular(30),
+            ),
+            alignment: Alignment.center,
+            child: Icon(
+              value ? Icons.favorite : Icons.favorite_border,
+              color: widget.appColors.primaryTxt,
+            ),
           ),
-          // icon: Icon(Icons.favorite),
-          tooltip: "Fav",
         );
+        // return IconButton(
+        //   onPressed: _onPressed,
+        //   icon: Icon(
+        //     value ? Icons.favorite : Icons.favorite_border,
+        //     color: widget.color,
+        //   ),
+        //   // icon: Icon(Icons.favorite),
+        //   tooltip: "Fav",
+        // );
       },
     );
   }

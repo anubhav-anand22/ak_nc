@@ -4,6 +4,7 @@ import 'dart:isolate';
 import 'package:ak_nc/db/db.dart';
 import 'package:ak_nc/screens/info_screen.dart';
 import 'package:ak_nc/utils/enum/MainNCTypes.dart';
+import 'package:ak_nc/utils/helperClass/PersistentLogger.dart';
 import 'package:ak_nc/utils/helperFn/requestNotificationPermission.dart';
 import 'package:ak_nc/utils/models/nc_obj.dart';
 import 'package:ak_nc/utils/models/scrapper_basic_obj.dart';
@@ -43,19 +44,19 @@ class IsolateInitData {
 }
 
 class _UpdateScreenState extends State<UpdateScreen> {
+  final logger = PersistentLogger();
   ValueNotifier<List<UpdateNcObj>> updateObjList = ValueNotifier([]);
   ValueNotifier<UpdateProgress> updateProgress = ValueNotifier(
     UpdateProgress(1, 0),
   );
 
+
   Future<void> updateHandler() async {
     await requestNotificationPermission();
     final receivePort = ReceivePort();
     final completer = Completer<String>();
-    print("UPDATING....");
 
     receivePort.listen((message) {
-      print('Message from isolate: $message');
 
       if (message is Map) {
         final msg = message["msg"];
@@ -71,24 +72,18 @@ class _UpdateScreenState extends State<UpdateScreen> {
         } else if (msg == "END") {
           completer.complete(msg);
           receivePort.close();
-          print("Closing");
         } else if (msg == "LOG") {
-          print(message["data"]);
         } else if (msg == "PROGRESS") {
           UpdateProgress p = message["data"];
-          print(
-            "==================== progress [${p.progress}/${p.total}] ==========================",
-          );
           try {
             showProgressNotification(p.progress, p.total);
           } catch (e) {
-            print("Error: $e");
+            logger.error("Update screen", e);
           }
         }
       } else if (message == "END") {
         completer.complete(message);
         receivePort.close();
-        print("Closing");
       }
     });
 
@@ -110,7 +105,6 @@ class _UpdateScreenState extends State<UpdateScreen> {
 
     list.sort((a, b) => b.position.compareTo(a.position));
     updateObjList.value = list;
-    print("loaded init data");
   }
 
   @override
@@ -220,7 +214,7 @@ void bgUpdateHandler(IsolateInitData isolateData) async {
   BackgroundIsolateBinaryMessenger.ensureInitialized(isolateData.token);
   DateTime currentTime = DateTime.now();
 
-  List<NCObj> ncObjList = await DatabaseProvider.appDatabase.getNCList();
+  List<NCObj> ncObjList = await DatabaseProvider.appDatabase.getNCList(isOnlyFav: true);
   final updateProgress = isolateData.updateProgress;
   updateProgress.value = UpdateProgress(ncObjList.length, 0);
 
