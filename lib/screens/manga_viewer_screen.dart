@@ -4,10 +4,12 @@ import 'package:ak_nc/components/ProgressiveImage.dart';
 import 'package:ak_nc/components/TwoBtnRow.dart';
 import 'package:ak_nc/db/db.dart';
 import 'package:ak_nc/utils/abstract_class/Scrapper.dart';
+import 'package:ak_nc/utils/helperClass/PersistentLogger.dart';
 import 'package:ak_nc/utils/models/chapter_obj.dart';
 import 'package:ak_nc/utils/scrappers/main.dart';
 import 'package:battery_plus/battery_plus.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:extended_image/extended_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -31,6 +33,7 @@ class MangaViewerScreen extends StatefulWidget {
 class _MangaViewerScreenState extends State<MangaViewerScreen> {
   final Battery _battery = Battery();
   final debouncer = Debouncer(delay: Duration(milliseconds: 500));
+  final logger = PersistentLogger();
 
   late Timer _timer;
   late StreamSubscription<BatteryState> _batteryStateSubscription;
@@ -68,7 +71,7 @@ class _MangaViewerScreenState extends State<MangaViewerScreen> {
         null,
       );
     } catch (e) {
-      print(e);
+      logger.error("DB ERROR", e);
     } finally {
       isFetchingListData.value = false;
     }
@@ -201,6 +204,7 @@ class _MangaViewerScreenState extends State<MangaViewerScreen> {
     Scrapper? scr =
         scrappers[chapterObj.scrapperNCType]![chapterObj.scrapperId];
     String referer = "${scr?.baseUrl}/" ?? "https://google.com/";
+    double screenWidth = MediaQuery.of(context).size.width;
     return Scaffold(
       // appBar: AppBar(title: Text(widget.chapObjList[widget.index].chapName)),
       body: LayoutBuilder(
@@ -234,7 +238,6 @@ class _MangaViewerScreenState extends State<MangaViewerScreen> {
                       Expanded(
                         child: ListView(
                           controller: _scrollController,
-
                           children: [
                             SizedBox(height: 20),
                             ValueListenableBuilder(
@@ -258,6 +261,7 @@ class _MangaViewerScreenState extends State<MangaViewerScreen> {
                                 url: value[index],
                                 referer: referer,
                                 onTap: showBottomSheet,
+                                screenWidth: screenWidth,
                               );
                             }),
                             ValueListenableBuilder(
@@ -369,11 +373,13 @@ class AspectRatioImage extends StatelessWidget {
   final String url;
   final String referer;
   final Function(String url) onTap;
+  final double screenWidth;
 
   const AspectRatioImage({
     required this.url,
     required this.referer,
     required this.onTap,
+    required this.screenWidth,
     super.key,
   });
 
@@ -385,9 +391,20 @@ class AspectRatioImage extends StatelessWidget {
           onTap: () {
             onTap(url);
           },
+          // child: ExtendedImage.network(
+          //   url,
+          //   headers: {"Referer": referer},
+          //   fit: BoxFit.fitWidth,
+          //   enableLoadState: true,
+          //   cache: true,
+          //   mode: ExtendedImageMode.gesture,
+          //   clearMemoryCacheWhenDispose: false,
+          // ),
           child: CachedNetworkImage(
             imageUrl: url,
             httpHeaders: {"Referer": referer},
+            width: screenWidth,
+            fit: BoxFit.fitWidth,
             progressIndicatorBuilder: (context, url, downloadProgress) {
               return Padding(
                 padding: EdgeInsetsGeometry.symmetric(
