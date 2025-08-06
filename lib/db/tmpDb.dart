@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:ak_nc/utils/helperClass/PersistentLogger.dart';
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:path_provider/path_provider.dart';
@@ -36,6 +37,7 @@ class TmpDatabase extends _$TmpDatabase {
   // and a constructor telling drift where the database should be stored.
   // These are described in the getting started guide: https://drift.simonbinder.eu/setup/
   TmpDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
+  final logger = PersistentLogger();
 
   @override
   int get schemaVersion => 6;
@@ -47,7 +49,7 @@ class TmpDatabase extends _$TmpDatabase {
         ImgListCompanion(chapUrl: Value(chapUrl), content: Value(urlListStr)),
       );
     } catch (e) {
-      print(e);
+      logger.error("DB ERROR", e);
       return -1;
     }
   }
@@ -68,7 +70,7 @@ class TmpDatabase extends _$TmpDatabase {
         return null;
       }
     } catch (e) {
-      print(e);
+      logger.error("DB ERROR", e);
       return null;
     }
   }
@@ -88,7 +90,7 @@ class TmpDatabase extends _$TmpDatabase {
         ),
       );
     } catch (e) {
-      print(e);
+      logger.error("DB ERROR", e);
       return -1;
     }
   }
@@ -109,7 +111,7 @@ class TmpDatabase extends _$TmpDatabase {
         return (null, null);
       }
     } catch (e) {
-      print(e);
+      logger.error("DB ERROR", e);
       return (null, null);
     }
   }
