@@ -1,6 +1,8 @@
 import 'package:ak_nc/db/db.dart';
+import 'package:ak_nc/screens/logs_screen.dart';
 import 'package:ak_nc/theme/app_colors.dart';
 import 'package:ak_nc/theme/app_theme_extension.dart';
+import 'package:ak_nc/utils/helperClass/PersistentLogger.dart';
 import 'package:ak_nc/utils/helperFn/exportData.dart';
 import 'package:ak_nc/utils/helperFn/importData.dart';
 import 'package:ak_nc/utils/helperFn/showConfirmationDialog.dart';
@@ -8,14 +10,17 @@ import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 
 class SettingScreen extends StatelessWidget {
+  final logger = PersistentLogger();
+
   Future<void> clearCache(BuildContext context) async {
     bool? result = await showConfirmationDialog(context: context);
     if (result == true) {
       await DatabaseProvider.tmpDatabase.clearDb();
+      await DatabaseProvider.appDatabase.clearCache();
       final tempDir = await getTemporaryDirectory();
       if (tempDir.existsSync()) {
         tempDir.deleteSync(recursive: true);
-        print("✅ Cache cleared.");
+        logger.info("✅ Cache cleared.");
       }
     }
   }
@@ -30,14 +35,26 @@ class SettingScreen extends StatelessWidget {
           children: [
             SettingBtnTile(
               appColors: appColors,
+              txt: "Open log",
+              iconData: Icons.open_in_new,
+              onClick: () async {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => LogScreen()),
+                );
+              },
+            ),
+
+            SettingBtnTile(
+              appColors: appColors,
               txt: "Export",
-              iconData: Icons.output,
+              iconData: Icons.file_upload_outlined,
               onClick: exportData,
             ),
             SettingBtnTile(
               appColors: appColors,
               txt: "Import",
-              iconData: Icons.input,
+              iconData: Icons.file_download_outlined,
               onClick: () async {
                 bool? result = await showConfirmationDialog(
                   context: context,
@@ -51,10 +68,17 @@ class SettingScreen extends StatelessWidget {
             ),
             SettingBtnTile(
               appColors: appColors,
+              txt: "Clear log",
+              iconData: Icons.delete_forever_outlined,
+              isDanger: true,
+              onClick: logger.clearLogs,
+            ),
+            SettingBtnTile(
+              appColors: appColors,
               txt: "Clear cache",
-              iconData: Icons.clear,
+              iconData: Icons.delete_forever_outlined,
               onClick: () => clearCache(context),
-              // isDanger: true,
+              isDanger: true,
             ),
             SettingBtnTile(
               appColors: appColors,
