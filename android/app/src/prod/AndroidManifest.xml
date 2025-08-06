@@ -1,0 +1,18 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <application
+        android:label="ak_nc"
+        tools:replace="android:label" />
+
+    <!-- <application
+        android:label="ak_nc"
+        android:icon="@mipmap/ic_launcher_prod"
+        tools:replace="android:label" /> -->
+</manifest>
+
+
+<!-- <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application
+        android:label="ak_nc" />
+</manifest> -->

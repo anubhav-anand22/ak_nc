@@ -7,6 +7,20 @@ keystoreProperties.load(FileInputStream(keystorePropertiesFile))
 
 val name = "com.example.ak_nc"
 
+// flavorDimensions "mode"
+
+// productFlavors {
+//     dev {
+//         dimension "mode"
+//         applicationIdSuffix ".dev"
+//         versionNameSuffix "-dev"
+//     }
+//     prod {
+//         dimension "mode"
+//         // No suffix for prod (official release)
+//     }
+// }
+
 plugins {
     id("com.android.application")
     id("kotlin-android")
@@ -41,6 +55,20 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+    }
+
+    flavorDimensions += "mode" // Correct Kotlin DSL syntax
+
+    productFlavors {
+        create("dev") {
+            dimension = "mode"
+            applicationIdSuffix = ".dev"
+            versionNameSuffix = "-dev"
+        }
+        create("prod") {
+            dimension = "mode"
+            // No suffix — this will be your official release
+        }
     }
 
     signingConfigs {
