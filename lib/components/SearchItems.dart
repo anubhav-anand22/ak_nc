@@ -1,4 +1,5 @@
 import 'package:ak_nc/components/ImageTileCard.dart';
+import 'package:ak_nc/utils/helperClass/PersistentLogger.dart';
 import 'package:flutter/material.dart';
 import 'package:ak_nc/utils/abstract_class/Scrapper.dart';
 import 'package:ak_nc/utils/models/scrapper_basic_obj.dart';
@@ -21,11 +22,11 @@ class SearchItems extends StatefulWidget {
 class _SearchItemsState extends State<SearchItems> {
   List<Scrapper_basic_obj> searchResults = [];
   bool isLoading = true;
+  final logger = PersistentLogger();
 
   @override
   void initState() {
     super.initState();
-    print('---------------------------------------------Init search item');
     triggerSearch();
   }
 
@@ -38,7 +39,8 @@ class _SearchItemsState extends State<SearchItems> {
       ); // or getSearch(widget.searchQuery)
       setState(() => searchResults = results);
     } catch (e) {
-      print("Search error: $e");
+      // print("Search error: $e");
+      logger.error("Search error :$e");
     } finally {
       setState(() => isLoading = false);
     }
@@ -55,6 +57,7 @@ class _SearchItemsState extends State<SearchItems> {
       itemCount: searchResults.length,
       itemBuilder: (context, index) {
         final item = searchResults[index];
+        print(item.thumbnail);
         return Container(
           width: 120, // <-- Constrain width to avoid infinite constraints
           margin: const EdgeInsets.all(8),
