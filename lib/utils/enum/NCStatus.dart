@@ -1,1 +1,1 @@
-enum NCStatus { onGoing, paused, canceled, completed }
+enum NCStatus { onGoing, paused, canceled, completed, unknown }
