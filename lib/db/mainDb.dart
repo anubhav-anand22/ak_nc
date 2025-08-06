@@ -1,6 +1,7 @@
 import 'package:ak_nc/utils/converter/ListConverter.dart';
 import 'package:ak_nc/utils/enum/MainNCTypes.dart';
 import 'package:ak_nc/utils/enum/NCStatus.dart';
+import 'package:ak_nc/utils/helperClass/PersistentLogger.dart';
 import 'package:ak_nc/utils/models/chapter_obj.dart';
 import 'package:ak_nc/utils/models/ncAndChapCombined.dart';
 import 'package:ak_nc/utils/models/nc_obj.dart';
@@ -86,6 +87,7 @@ class AppDatabase extends _$AppDatabase {
   // and a constructor telling drift where the database should be stored.
   // These are described in the getting started guide: https://drift.simonbinder.eu/setup/
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
+  final logger = PersistentLogger();
 
   @override
   int get schemaVersion => 5;
@@ -140,8 +142,14 @@ class AppDatabase extends _$AppDatabase {
     });
   }
 
-  Future<List<NCObj>> getNCList() async {
-    final rows = await select(nCTable).get();
+  Future<List<NCObj>> getNCList({bool? isOnlyFav}) async {
+    var query = select(nCTable);
+
+    if (isOnlyFav ?? false) {
+      query = query..where((e) => e.isFav.equals(true));
+    }
+
+    final rows = await query.get();
     return rows.map((ncTableObj) {
       return NCObj(
         NCId: (ncTableObj.NCId),
@@ -163,8 +171,9 @@ class AppDatabase extends _$AppDatabase {
     }).toList();
   }
 
-  Future<List<NCObjChapNumDownloadNum>>
-  getNCListWithChapAndDownloadNum() async {
+  Future<List<NCObjChapNumDownloadNum>> getNCListWithChapAndDownloadNum({
+    bool? isOnlyFav,
+  }) async {
     final result = await customSelect(
       '''
   SELECT n.*, 
@@ -172,6 +181,7 @@ class AppDatabase extends _$AppDatabase {
          SUM(CASE WHEN c.is_downloaded THEN 1 ELSE 0 END) AS downloadNum
   FROM n_c_table n
   LEFT JOIN chap_table c ON n.n_c_id = c.n_c_id
+  ${isOnlyFav ?? false ? "WHERE n.is_fav = 1" : ""}
   GROUP BY n.n_c_id
   ''',
       readsFrom: {nCTable, chapTable},
@@ -290,7 +300,6 @@ class AppDatabase extends _$AppDatabase {
 
   Future<NCObj?> getNC(String NCId) async {
     try {
-      print("getting nc data");
       final ncTableObj =
           await (select(nCTable)
                 ..where((tbl) => tbl.NCId.equals(NCId))
@@ -299,7 +308,6 @@ class AppDatabase extends _$AppDatabase {
       if (ncTableObj == null) {
         return null;
       }
-      print(ncTableObj.NCInfoPageLink);
       return NCObj(
         NCId: ncTableObj.NCId,
         NCInfoPageLink: ncTableObj.NCInfoPageLink,
@@ -318,7 +326,7 @@ class AppDatabase extends _$AppDatabase {
         isFav: ncTableObj.isFav,
       );
     } catch (e) {
-      print(e);
+      logger.error("DB ERROR", e);
       return null;
     }
   }
@@ -332,7 +340,7 @@ class AppDatabase extends _$AppDatabase {
               .getSingleOrNull();
       return ncTableObj?.isFav ?? false;
     } catch (e) {
-      print(e);
+      logger.error("DB ERROR", e);
       return false;
     }
   }
@@ -342,7 +350,7 @@ class AppDatabase extends _$AppDatabase {
       return await (update(nCTable)..where((tbl) => tbl.NCId.equals(NCId)))
           .write(NCTableCompanion(isFav: Value(val)));
     } catch (e) {
-      print(e);
+      logger.error("DB ERROR", e);
       return -1;
     }
   }
@@ -356,7 +364,6 @@ class AppDatabase extends _$AppDatabase {
     String? lastReadChapId,
     int? chapProgress,
   ) async {
-    print("set nc history -------------------- ${lastReadChapId}");
     DateTime currentTime = DateTime.now();
 
     final ncObj =
@@ -760,6 +767,24 @@ class AppDatabase extends _$AppDatabase {
   //   final row = await select(chapList).getSingleOrNull();
   //   return row?.chapList ?? [];
   // }
+
+  Future<void> clearCache() async {
+    try {
+      await (delete(nCTable)..where((tbl) => tbl.isFav.equals(false))).go();
+
+    await transaction(() async {
+      await customStatement('''
+        DELETE FROM chap_table
+        WHERE n_c_id NOT IN (SELECT n_c_id FROM n_c_table);
+
+        DELETE FROM update_n_c_table
+        WHERE n_c_id NOT IN (SELECT n_c_id FROM n_c_table);
+      ''');
+    });
+    } catch (e) {
+      print(e);
+    }
+  }
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
