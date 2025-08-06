@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:ak_nc/components/NCMainItem.dart';
 import 'package:ak_nc/db/db.dart';
+import 'package:ak_nc/main.dart';
 import 'package:ak_nc/theme/app_theme_extension.dart';
 import 'package:ak_nc/utils/enum/MainNCTypes.dart';
 import 'package:ak_nc/utils/models/nc_sort_and_filter.dart';
@@ -24,7 +25,7 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen> with RouteAware {
   List<NCObjChapNumDownloadNum> ncListPerma = [];
   String appVersion = "";
 
@@ -42,7 +43,7 @@ class _HomeScreenState extends State<HomeScreen> {
       appVersion = info.version;
     });
     ncListPerma = (await DatabaseProvider.appDatabase
-        .getNCListWithChapAndDownloadNum());
+        .getNCListWithChapAndDownloadNum(isOnlyFav: true));
     ncList.value = [...ncListPerma];
     final prefs = await SharedPreferences.getInstance();
     String? sortAndFilterStoredData = prefs.getString("sort_and_filter");
@@ -76,12 +77,6 @@ class _HomeScreenState extends State<HomeScreen> {
           return 1;
       }
     });
-
-    print(sortAndFilter.value.showComic);
-    print(sortAndFilter.value.showNovel);
-    print(sortAndFilter.value.sortBy);
-    print(sortAndFilter.value.sortOrderAce);
-    print(list.length);
 
     if (!sortAndFilter.value.showComic) {
       // List<String> l = [...hiddenList.value];
@@ -133,6 +128,17 @@ class _HomeScreenState extends State<HomeScreen> {
     openSort();
   }
 
+  void onScreenFocus() {
+    _refreshKey.currentState?.show();
+    _triggerRefresh();
+  }
+
+  // @override
+  // void didChangeDependencies() {
+  //   super.didChangeDependencies();
+  //   routeObserver.subscribe(this, ModalRoute.of(context)!);
+  // }
+
   @override
   void initState() {
     super.initState();
@@ -142,6 +148,17 @@ class _HomeScreenState extends State<HomeScreen> {
       loadInitData();
       reactToSortAndFilter();
       widget.homeBtnClickCountOnFocus.addListener(onHomeBtnClickCountOnFocus);
+      final route = ModalRoute.of(context);
+      if (route is PageRoute) {
+        routeObserver.subscribe(this, route);
+      }
+      bottomNavigationCurrentIndex.addListener(() {
+        if (bottomNavigationCurrentIndex.value == 0) {
+          Future.delayed(Duration(microseconds: 500)).then((dynamic _) {
+            onScreenFocus();
+          });
+        }
+      });
     });
   }
 
@@ -149,7 +166,28 @@ class _HomeScreenState extends State<HomeScreen> {
   void dispose() {
     sortAndFilter.removeListener(sortAndFilterHandler);
     widget.homeBtnClickCountOnFocus.removeListener(onHomeBtnClickCountOnFocus);
+    routeObserver.unsubscribe(this);
     super.dispose();
+  }
+
+  @override
+  void didPush() {
+    print("Screen was pushed");
+  }
+
+  @override
+  void didPopNext() {
+    print("Returned to this screen");
+  }
+
+  @override
+  void didPushNext() {
+    print("Navigated away from this screen");
+  }
+
+  @override
+  void didPop() {
+    print("This screen was popped");
   }
 
   Future<void> _triggerRefresh() async {
@@ -173,6 +211,37 @@ class _HomeScreenState extends State<HomeScreen> {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  Row(
+                    children: [
+                      Text(
+                        "Column no.",
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      SizedBox(width: 8),
+                      Expanded(
+                        child: DropdownButton<int>(
+                          isExpanded: true,
+                          value: sortAndFilterR.columnNum,
+                          borderRadius: BorderRadius.circular(10),
+                          items: [1, 2, 3, 4].map((int value) {
+                            return DropdownMenuItem<int>(
+                              value: value,
+                              child: Text(value.toString()),
+                            );
+                          }).toList(),
+                          onChanged: (int? newValue) {
+                            if (newValue != null) {
+                              sortAndFilter.value = sortAndFilter.value
+                                  .copyWith(columnNum: newValue);
+                            }
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
                   Row(
                     children: [
                       Text(
@@ -309,7 +378,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    int columns = 3;
+    // int columns = 3;
     double screenWidth = MediaQuery.of(context).size.width;
     double minHeight = ((screenWidth / 3) * 1.497) - 50;
     return Scaffold(
@@ -319,7 +388,7 @@ class _HomeScreenState extends State<HomeScreen> {
           children: [
             Text('Home'),
             SizedBox(width: 4),
-            Text("${appVersion}v", style: TextStyle(fontSize: 12)),
+            Text(appVersion, style: TextStyle(fontSize: 12)),
           ],
         ),
         actions: [
@@ -343,7 +412,9 @@ class _HomeScreenState extends State<HomeScreen> {
             return Padding(
               padding: const EdgeInsets.all(8.0),
               child: AlignedGridView.count(
-                crossAxisCount: 3, // Items per row (like Wrap auto-wrapping)
+                crossAxisCount: sortAndFilter
+                    .value
+                    .columnNum, // Items per row (like Wrap auto-wrapping)
                 mainAxisSpacing: 8,
                 crossAxisSpacing: 8,
                 itemCount: ncList.length,
