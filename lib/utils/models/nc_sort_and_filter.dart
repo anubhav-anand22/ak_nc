@@ -3,12 +3,14 @@ class NCSortAndFilter {
   bool sortOrderAce;
   bool showComic;
   bool showNovel;
+  int columnNum;
 
   NCSortAndFilter({
     required this.sortBy,
     this.showComic = true,
     this.showNovel = true,
     this.sortOrderAce = true,
+    this.columnNum = 3,
   });
 
   NCSortAndFilter copyWith({
@@ -16,12 +18,14 @@ class NCSortAndFilter {
     bool? showComic,
     bool? showNovel,
     bool? sortOrderAce,
+    int? columnNum,
   }) {
     return NCSortAndFilter(
       sortBy: sortBy ?? this.sortBy,
       showComic: showComic ?? this.showComic,
       showNovel: showNovel ?? this.showNovel,
       sortOrderAce: sortOrderAce ?? this.sortOrderAce,
+      columnNum: columnNum ?? this.columnNum,
     );
   }
 
@@ -31,6 +35,7 @@ class NCSortAndFilter {
       'sortOrderAce': sortOrderAce,
       'showComic': showComic,
       'showNovel': showNovel,
+      'columnNum': columnNum,
     };
   }
 
@@ -40,6 +45,7 @@ class NCSortAndFilter {
       sortOrderAce: json['sortOrderAce'] ?? true,
       showComic: json['showComic'] ?? true,
       showNovel: json['showNovel'] ?? true,
+      columnNum: json['columnNum'] ?? 3,
     );
   }
 }
