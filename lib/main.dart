@@ -5,10 +5,12 @@ import 'package:ak_nc/screens/history_screen.dart';
 import 'package:ak_nc/screens/update_screen.dart';
 import 'package:ak_nc/theme/app_colors.dart';
 import 'package:ak_nc/theme/app_theme_extension.dart';
+import 'package:ak_nc/utils/helperClass/PersistentLogger.dart';
 import 'package:ak_nc/utils/helperClass/SvgStrokePainter.dart';
 import 'package:ak_nc/utils/helperFn/checkForUpdate.dart';
 import 'package:ak_nc/utils/helperFn/requestNotificationPermission.dart';
 import 'package:ak_nc/utils/helperFn/showInitialDisclaimer.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -19,6 +21,8 @@ import 'screens/home_screen.dart';
 import 'screens/setting_screen.dart';
 import 'theme/themes.dart';
 // import 'dart:ui' as ui;
+
+final ValueNotifier<int> bottomNavigationCurrentIndex = ValueNotifier(0);
 
 final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin =
     FlutterLocalNotificationsPlugin();
@@ -34,11 +38,20 @@ Future<void> initNotifications() async {
   await flutterLocalNotificationsPlugin.initialize(initSettings);
 }
 
+final RouteObserver<ModalRoute<void>> routeObserver =
+    RouteObserver<ModalRoute<void>>();
+
 void main() {
   requestNotificationPermission();
   initNotifications();
 
-  runApp(MaterialApp(home: SplashScreen(), debugShowCheckedModeBanner: false));
+  runApp(
+    MaterialApp(
+      home: SplashScreen(),
+      debugShowCheckedModeBanner: false,
+      navigatorObservers: [routeObserver],
+    ),
+  );
 }
 
 class MyApp extends StatefulWidget {
@@ -122,7 +135,16 @@ class _BottomTabNavigationState extends State<BottomTabNavigation> {
       ExploreScreen(),
       SettingScreen(),
     ];
-    checkIfFirstInit();
+    try {
+      PersistentLogger().init(debugMode: kDebugMode);
+    } catch (e) {
+      print(e);
+    }
+    try {
+      checkIfFirstInit();
+    } catch (e) {
+      print(e);
+    }
     try {
       checkForUpdate(ctx: context);
     } catch (e) {
@@ -134,6 +156,7 @@ class _BottomTabNavigationState extends State<BottomTabNavigation> {
     if (_currentIndex == index && index == 0) {
       homeBtnClickCountOnFocus.value++;
     }
+    bottomNavigationCurrentIndex.value = index;
     setState(() => _currentIndex = index);
   }
 
