@@ -3,6 +3,7 @@ import '../abstract_class/Scrapper.dart';
 
 //MANGA
 import './manga/manga_park/main.dart' as MangaPark;
+import './manga/comick/main.dart' as Comick;
 
 //NOVEL
 import 'novel/read_novel_full/main.dart' as ReadNovelFull;
@@ -10,6 +11,7 @@ import 'novel/novel_bin/main.dart' as NovelBin;
 
 //MANGA
 final MangaParkClassInstance = MangaPark.CN_Class();
+final ComickClassInstance = Comick.CN_Class();
 
 //NOVEL
 final ReadNovelFullClassInstance = ReadNovelFull.CN_Class();
@@ -17,7 +19,7 @@ final NovelBinClassInstance = NovelBin.CN_Class();
 
 final Map<MainNCTypes, List<Scrapper>> scrappersArr = {
   MainNCTypes.NOVEL: [ReadNovelFullClassInstance, NovelBinClassInstance],
-  MainNCTypes.COMIC: [MangaParkClassInstance],
+  MainNCTypes.COMIC: [MangaParkClassInstance, ComickClassInstance],
 };
 
 final Map<MainNCTypes, Map<String, Scrapper>> scrappers = {
@@ -27,5 +29,6 @@ final Map<MainNCTypes, Map<String, Scrapper>> scrappers = {
   },
   MainNCTypes.COMIC: {
     MangaParkClassInstance.scrapperId: MangaParkClassInstance,
+    ComickClassInstance.scrapperId: ComickClassInstance,
   },
 };
