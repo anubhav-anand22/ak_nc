@@ -73,7 +73,7 @@ void exportDataHelperFn(IsolateInitData isolateData) async {
     );
 
     DateTime dateTime = DateTime.now();
-    List<NCObj> ncObjList = await DatabaseProvider.appDatabase.getNCList();
+    List<NCObj> ncObjList = await DatabaseProvider.appDatabase.getNCList(isOnlyFav: true);
     List<ChapterObj> chapterObjList = await DatabaseProvider.appDatabase
         .getAllChapterList();
 
