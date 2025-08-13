@@ -5,11 +5,14 @@ import 'package:ak_nc/screens/history_screen.dart';
 import 'package:ak_nc/screens/update_screen.dart';
 import 'package:ak_nc/theme/app_colors.dart';
 import 'package:ak_nc/theme/app_theme_extension.dart';
+import 'package:ak_nc/utils/helperClass/Debouncer.dart';
 import 'package:ak_nc/utils/helperClass/PersistentLogger.dart';
 import 'package:ak_nc/utils/helperClass/SvgStrokePainter.dart';
 import 'package:ak_nc/utils/helperFn/checkForUpdate.dart';
+import 'package:ak_nc/utils/helperFn/isInternetAvailable.dart';
 import 'package:ak_nc/utils/helperFn/requestNotificationPermission.dart';
 import 'package:ak_nc/utils/helperFn/showInitialDisclaimer.dart';
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -105,9 +108,13 @@ class BottomTabNavigation extends StatefulWidget {
 
 class _BottomTabNavigationState extends State<BottomTabNavigation> {
   int _currentIndex = 0;
+  bool isNet = false;
   final homeBtnClickCountOnFocus = ValueNotifier<int>(0);
+  final debouncer = Debouncer(delay: Duration(milliseconds: 500));
 
   late final List<Widget> _screens;
+
+  List<Function()> unSubFnList = [];
 
   void checkIfFirstInit() async {
     SharedPreferences pref = await SharedPreferences.getInstance();
@@ -125,6 +132,14 @@ class _BottomTabNavigationState extends State<BottomTabNavigation> {
     }
   }
 
+  Future<void> setNetVal() async {
+    bool online = await isInternetAvailable();
+    setState(() {
+      isNet = online;
+    });
+    print('Internet Status: $online');
+  }
+
   @override
   void initState() {
     super.initState();
@@ -140,6 +155,17 @@ class _BottomTabNavigationState extends State<BottomTabNavigation> {
     // } catch (e) {
     //   print(e);
     // }
+
+    setNetVal().then((val) {
+      final l = Connectivity().onConnectivityChanged.listen((status) async {
+        debouncer.run((val) async {
+          setNetVal();
+          print('Internet Status: ($status)');
+        }, null);
+      });
+      unSubFnList.add(l.cancel);
+    });
+
     try {
       checkIfFirstInit();
     } catch (e) {
@@ -161,11 +187,28 @@ class _BottomTabNavigationState extends State<BottomTabNavigation> {
   }
 
   @override
+  void dispose() {
+    for (var unSubFn in unSubFnList) {
+      unSubFn();
+    }
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final appColors = Theme.of(context).extension<AppThemeExtension>()!.colors;
 
     return Scaffold(
       backgroundColor: appColors.bg,
+      appBar: isNet
+          ? null
+          : AppBar(
+              title: Text(
+                "⚠️ No internet! 🚫🌐",
+                style: TextStyle(color: Colors.white),
+              ),
+              backgroundColor: Colors.red,
+            ),
       body: IndexedStack(index: _currentIndex, children: _screens),
       bottomNavigationBar: BottomNavigationBar(
         type: BottomNavigationBarType.fixed,
