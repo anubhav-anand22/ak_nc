@@ -1,10 +1,12 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:isolate';
 
 import 'package:ak_nc/db/db.dart';
 import 'package:ak_nc/screens/info_screen.dart';
 import 'package:ak_nc/utils/enum/MainNCTypes.dart';
 import 'package:ak_nc/utils/helperClass/PersistentLogger.dart';
+import 'package:ak_nc/utils/helperFn/isInternetAvailable.dart';
 import 'package:ak_nc/utils/helperFn/requestNotificationPermission.dart';
 import 'package:ak_nc/utils/models/nc_obj.dart';
 import 'package:ak_nc/utils/models/scrapper_basic_obj.dart';
@@ -15,7 +17,9 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:fluttertoast/fluttertoast.dart';
 import 'package:intl/intl.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:synchronized/synchronized.dart';
 
 final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin =
@@ -49,14 +53,46 @@ class _UpdateScreenState extends State<UpdateScreen> {
     UpdateProgress(1, 0),
   );
   bool isLoading = false;
+  DateTime? lastTimeUpdated;
+  PersistentLogger? logger;
 
-  Future<void> updateHandler() async {
-    PersistentLogger? logger;
+  void setLastTimeUpdated() async {
+    try {
+      DateTime time = DateTime.now();
+      setState(() {
+        lastTimeUpdated = time;
+      });
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      prefs.setString("LAST_TIME_UPDATED", time.toIso8601String());
+    } catch (e) {
+      print(e);
+      logger?.error("Update screen setLastTimeUpdated $e");
+    }
+  }
+
+  void setLogger() async {
     try {
       logger = await PersistentLogger.create(debugMode: true);
     } catch (e) {
       print(e);
     }
+  }
+
+  Future<void> updateHandler() async {
+    try {
+      bool isNet = await isInternetAvailable();
+      if (!isNet) {
+        Fluttertoast.showToast(
+          msg: "Internet is not available!",
+          textColor: Colors.red,
+        );
+        return;
+      }
+    } catch (e) {
+      logger?.error("Check internet $e");
+      print(e);
+    }
+    setLastTimeUpdated();
     try {
       if (isLoading) return;
       isLoading = true;
@@ -65,7 +101,6 @@ class _UpdateScreenState extends State<UpdateScreen> {
       final completer = Completer<String>();
 
       showProgressNotification(progress: 0, max: 1, indeterminate: true);
-      
 
       receivePort.listen((message) {
         if (message is Map) {
@@ -126,12 +161,23 @@ class _UpdateScreenState extends State<UpdateScreen> {
 
     list.sort((a, b) => b.position.compareTo(a.position));
     updateObjList.value = list;
+
+    //Set last updated time;
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    final timeStr = prefs.getString("LAST_TIME_UPDATED");
+    if (timeStr != null) {
+      final time = DateTime.parse(timeStr);
+      setState(() {
+        lastTimeUpdated = time;
+      });
+    }
   }
 
   @override
   void initState() {
     // TODO: implement initState
     super.initState();
+    setLogger();
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       // _refreshController.requestRefresh();
@@ -186,6 +232,12 @@ class _UpdateScreenState extends State<UpdateScreen> {
             return ListView(
               padding: EdgeInsets.all(10),
               children: [
+                lastTimeUpdated == null
+                    ? SizedBox.shrink()
+                    : Text(
+                        'Last: ${DateFormat("dd-MM-yyyy hh:mm a").format(lastTimeUpdated!)}',
+                        style: TextStyle(fontSize: 12),
+                      ),
                 ...List.generate(updateObjList.length, (index) {
                   UpdateNcObj updateNcObj = updateObjList[index];
                   return ExpansionTile(
