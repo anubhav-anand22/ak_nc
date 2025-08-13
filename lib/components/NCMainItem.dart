@@ -11,6 +11,7 @@ class NCMainItem extends StatelessWidget {
   final NCObj ncObj;
   final int? totalChaps;
   final int? totalDownloadedChaps;
+  final int? yetToReadChapNum;
   final double? screenWidth;
   final double minHeight;
 
@@ -19,6 +20,7 @@ class NCMainItem extends StatelessWidget {
     required this.ncObj,
     this.totalChaps,
     this.totalDownloadedChaps,
+    this.yetToReadChapNum,
     this.screenWidth,
     required this.minHeight,
   });
@@ -75,7 +77,10 @@ class NCMainItem extends StatelessWidget {
                 ncObj.title,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w500,
+                ),
               ),
               Text(
                 ncObj.author ?? "",
@@ -98,19 +103,31 @@ class NCMainItem extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 _label(
-                  label: ncObj.scrapperNCType == MainNCTypes.COMIC ? "COMIC" : "NOVEL",
+                  label: ncObj.scrapperNCType == MainNCTypes.COMIC
+                      ? "COMIC"
+                      : "NOVEL",
                   appColors: appColors,
                 ),
-                if ((totalChaps ?? 0) > 0)
-                  ...[
-                    const SizedBox(height: 3),
-                    _label(label: 'C:$totalChaps', appColors: appColors),
-                  ],
-                if ((totalDownloadedChaps ?? 0) > 0)
-                  ...[
-                    const SizedBox(height: 3),
-                    _label(label: 'D:$totalDownloadedChaps', appColors: appColors),
-                  ],
+                if ((totalChaps ?? 0) > 0) ...[
+                  const SizedBox(height: 3),
+                  _label(label: 'C:$totalChaps', appColors: appColors, fontSize: 8),
+                ],
+                if ((totalDownloadedChaps ?? 0) > 0) ...[
+                  const SizedBox(height: 3),
+                  _label(
+                    label: 'D:$totalDownloadedChaps',
+                    appColors: appColors,
+                    fontSize: 8,
+                  ),
+                ],
+                if ((yetToReadChapNum ?? 0) > 0) ...[
+                  const SizedBox(height: 3),
+                  _label(
+                    label: 'R:$yetToReadChapNum',
+                    appColors: appColors,
+                    fontSize: 8,
+                  ),
+                ],
               ],
             ),
           ),
@@ -119,7 +136,11 @@ class NCMainItem extends StatelessWidget {
     );
   }
 
-  Widget _label({required String label, required AppColors appColors}) {
+  Widget _label({
+    required String label,
+    required AppColors appColors,
+    double fontSize = 10,
+  }) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
       decoration: BoxDecoration(
@@ -128,15 +149,11 @@ class NCMainItem extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: TextStyle(
-          color: appColors.primaryTxt,
-          fontSize: 10,
-        ),
+        style: TextStyle(color: appColors.primaryTxt, fontSize: fontSize),
       ),
     );
   }
 }
-
 
 // import 'package:ak_nc/components/ImageTileCard.dart';
 // import 'package:ak_nc/screens/info_screen.dart';

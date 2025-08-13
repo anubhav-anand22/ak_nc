@@ -179,7 +179,8 @@ class AppDatabase extends _$AppDatabase {
       '''
   SELECT n.*, 
          COUNT(c.chap_id) AS chapNum, 
-         SUM(CASE WHEN c.is_downloaded THEN 1 ELSE 0 END) AS downloadNum
+         SUM(CASE WHEN c.is_downloaded THEN 1 ELSE 0 END) AS downloadNum,
+         SUM(CASE WHEN c.progress < 95 THEN 1 ELSE 0 END) AS yetToReadChapNum
   FROM n_c_table n
   LEFT JOIN chap_table c ON n.n_c_id = c.n_c_id
   ${isOnlyFav ?? false ? "WHERE n.is_fav = 1" : ""}
@@ -218,8 +219,9 @@ class AppDatabase extends _$AppDatabase {
       );
 
       return NCObjChapNumDownloadNum(
-        chapNum: row.read<int>('chapNum') ?? 0,
-        downloadChapNum: row.read<int>('downloadNum') ?? 0,
+        chapNum: row.read<int?>('chapNum') ?? 0,
+        downloadChapNum: row.read<int?>('downloadNum') ?? 0,
+        yetToReadChapNum: row.read<int?>('yetToReadChapNum') ?? 0,
         ncObj: ncObj,
       );
     }).toList();

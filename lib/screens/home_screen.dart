@@ -457,6 +457,7 @@ class _HomeScreenState extends State<HomeScreen> with RouteAware {
                     ncObj: ncList[index].ncObj,
                     totalChaps: ncList[index].chapNum,
                     totalDownloadedChaps: ncList[index].downloadChapNum,
+                    yetToReadChapNum: ncList[index].yetToReadChapNum,
                     minHeight: minHeight,
                   );
                 },
