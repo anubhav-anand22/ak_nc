@@ -11,6 +11,7 @@ import 'package:ak_nc/utils/models/nc_obj.dart';
 import 'package:ak_nc/utils/models/scrapper_basic_obj.dart';
 import 'package:ak_nc/utils/scrappers/main.dart';
 import 'package:flutter/material.dart';
+import 'package:fluttertoast/fluttertoast.dart';
 import 'package:intl/intl.dart';
 import 'package:flutter/widgets.dart'; // needed for PopScope and related APIs
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
@@ -41,8 +42,11 @@ class _InfoScreenState extends State<InfoScreen> {
   final ValueNotifier<bool> isFav = ValueNotifier(true);
   final ValueNotifier<List<int>> selected = ValueNotifier([]);
 
-  ItemScrollController _itemScrollController = ItemScrollController();
-  ItemPositionsListener _itemPositionsListener = ItemPositionsListener.create();
+  final ItemScrollController _itemScrollController = ItemScrollController();
+  final ItemPositionsListener _itemPositionsListener =
+      ItemPositionsListener.create();
+
+  bool sortAsc = true;
 
   void goToTopIndicatorListenr() {
     final positions = _itemPositionsListener.itemPositions.value;
@@ -100,10 +104,18 @@ class _InfoScreenState extends State<InfoScreen> {
         infoPageData.ncObj.NCId,
       );
 
+      List<ChapterObj> list = infoPageData.chapObjList;
+
+      list.sort((a, b) => a.chapSortNum.compareTo(b.chapSortNum));
+
+      if (sortAsc) {
+        list = list.reversed.toList();
+      }
+
       setState(() {
         isLoading = false;
         ncObj = infoPageData.ncObj;
-        chapObjList.value = infoPageData.chapObjList;
+        chapObjList.value = list;
         isFav.value = isfav;
       });
 
@@ -178,12 +190,12 @@ class _InfoScreenState extends State<InfoScreen> {
       return MangaViewerScreen(
         chapObjList: chapObjList,
         index: index,
-        isReversed: false,
+        isReversed: !sortAsc,
       );
     } else {
       return NovelViewerScreen(
         index: index,
-        isReversed: false,
+        isReversed: !sortAsc,
         chapObjList: chapObjList,
       );
     }
@@ -224,6 +236,15 @@ class _InfoScreenState extends State<InfoScreen> {
     );
   }
 
+  void sortList(bool sortAsc) {
+    List<ChapterObj> list = [...chapObjList.value];
+    list.sort((a, b) => a.chapSortNum.compareTo(b.chapSortNum));
+    if (sortAsc) {
+      list = list.reversed.toList();
+    }
+    chapObjList.value = list;
+  }
+
   @override
   Widget build(BuildContext context) {
     final appColors = Theme.of(context).extension<AppThemeExtension>()!.colors;
@@ -247,25 +268,12 @@ class _InfoScreenState extends State<InfoScreen> {
                         openLastReadChap();
                       }
                     },
-                    // child: Container(
-                    //   decoration: BoxDecoration(
-                    //     border: Border.all(
-                    //       color: appColors.primaryTxt, // White border
-                    //       width: 2.0,
-                    //     ),
-                    //     borderRadius: BorderRadius.circular(16),
-                    //     image: DecorationImage(
-                    //       image: CachedNetworkImageProvider(
-                    //         ncObj?.thumbnail ?? "",
-                    //       ), // Your image path
-                    //       fit: BoxFit.cover,
-                    //     ),
-                    //     shape: BoxShape.rectangle,
-                    //   ),
-                    // ),
                     child: showUpArrowS
-                        ? const Icon(Icons.arrow_upward)
-                        : const Icon(Icons.play_arrow), // or any other icon
+                        ? Icon(Icons.arrow_upward, color: appColors.primaryTxt)
+                        : Icon(
+                            Icons.play_arrow,
+                            color: appColors.primaryTxt,
+                          ), // or any other icon
                   );
                 },
               ),
@@ -604,8 +612,29 @@ class _InfoScreenState extends State<InfoScreen> {
                                       ],
                                     ),
                                     SizedBox(height: 10),
-                                    Text(
-                                      'Total: ${chapObjList.value.fold(0, (prev, item) => prev + (item.progress > 95 ? 1 : 0))}/${chapObjListS.length} chapters',
+                                    Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.center,
+                                      children: [
+                                        Text(
+                                          'Total: ${chapObjList.value.fold(0, (prev, item) => prev + (item.progress > 95 ? 1 : 0))}/${chapObjListS.length} chapters',
+                                        ),
+                                        IconButton(
+                                          onPressed: () {
+                                            setState(() {
+                                              sortAsc = !sortAsc;
+                                            });
+                                            sortList(sortAsc);
+                                          },
+                                          icon: Icon(
+                                            sortAsc
+                                                ? Icons.keyboard_arrow_up
+                                                : Icons.keyboard_arrow_down,
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                     SizedBox(height: 10),
                                   ],
@@ -667,9 +696,16 @@ class _InfoScreenState extends State<InfoScreen> {
                                       )
                                     : null,
                                 dense: true,
-                                trailing: Icon(
-                                  Icons.download,
-                                  color: appColors.cardTxt,
+                                trailing: IconButton(
+                                  onPressed: () {
+                                    Fluttertoast.showToast(
+                                      msg: "Not implemented yet!",
+                                    );
+                                  },
+                                  icon: Icon(
+                                    Icons.download,
+                                    color: appColors.cardTxt,
+                                  ),
                                 ),
                               );
                             }
