@@ -9,8 +9,14 @@ import 'package:ak_nc/utils/helperFn/showConfirmationDialog.dart';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 
-class SettingScreen extends StatelessWidget {
-  final logger = PersistentLogger();
+class SettingScreen extends StatefulWidget {
+  @override
+  State<SettingScreen> createState() => _SettingScreenState();
+}
+
+class _SettingScreenState extends State<SettingScreen> {
+  // final logger = PersistentLogger();
+  PersistentLogger? logger;
 
   Future<void> clearCache(BuildContext context) async {
     bool? result = await showConfirmationDialog(context: context);
@@ -20,9 +26,18 @@ class SettingScreen extends StatelessWidget {
       final tempDir = await getTemporaryDirectory();
       if (tempDir.existsSync()) {
         tempDir.deleteSync(recursive: true);
-        logger.info("✅ Cache cleared.");
+        logger?.info("✅ Cache cleared.");
       }
     }
+  }
+
+  @override
+  @override
+  void initState() {
+    PersistentLogger.create(debugMode: true).then((l) {
+      logger = l;
+    });
+    super.initState();
   }
 
   @override
@@ -71,7 +86,7 @@ class SettingScreen extends StatelessWidget {
               txt: "Clear log",
               iconData: Icons.delete_forever_outlined,
               isDanger: true,
-              onClick: logger.clearLogs,
+              onClick: logger?.clearLogs,
             ),
             SettingBtnTile(
               appColors: appColors,
