@@ -22,7 +22,6 @@ class SearchItems extends StatefulWidget {
 class _SearchItemsState extends State<SearchItems> {
   List<Scrapper_basic_obj> searchResults = [];
   bool isLoading = true;
-  final logger = PersistentLogger();
 
   @override
   void initState() {
@@ -32,6 +31,7 @@ class _SearchItemsState extends State<SearchItems> {
 
   Future<void> triggerSearch() async {
     setState(() => isLoading = true);
+    final logger = await PersistentLogger.create(debugMode: true);
 
     try {
       final results = await widget.scrapper.search(
