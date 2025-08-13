@@ -5,11 +5,17 @@ import 'package:ak_nc/utils/helperClass/PersistentLogger.dart';
 class DatabaseProvider {
   static AppDatabase? _appDatabase;
   static TmpDatabase? _tmpDatabase;
-  static final logger = PersistentLogger();
+  // static final logger = PersistentLogger();
 
   static AppDatabase get appDatabase {
     if (_appDatabase == null) {
-      logger.info('🔄 Reinitializing AppDatabase');
+      try {
+        PersistentLogger.create(debugMode: true).then((logger) {
+          logger.info('🔄 Reinitializing AppDatabase');
+        });
+      } catch (e) {
+        print(e);
+      }
       _appDatabase = AppDatabase(); // or await if LazyDatabase
     }
     return _appDatabase!;
@@ -17,7 +23,13 @@ class DatabaseProvider {
 
   static TmpDatabase get tmpDatabase {
     if (_tmpDatabase == null) {
-      logger.info('🔄 Reinitializing TmpDatabase');
+      try {
+        PersistentLogger.create(debugMode: true).then((logger) {
+          logger.info('🔄 Reinitializing TmpDatabase');
+        });
+      } catch (e) {
+        print(e);
+      }
       _tmpDatabase = TmpDatabase();
     }
     return _tmpDatabase!;
@@ -30,7 +42,6 @@ class DatabaseProvider {
     _tmpDatabase = null;
   }
 }
-
 
 // import 'package:ak_nc/db/mainDb.dart';
 // import 'package:ak_nc/db/tmpDb.dart'; // Assuming you have a separate tmpDb.dart

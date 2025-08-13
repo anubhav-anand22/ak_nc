@@ -81,13 +81,14 @@ class UpdateNCTable extends Table {
   Set<Column> get primaryKey => {NCId};
 }
 
+PersistentLogger? logger;
+
 @DriftDatabase(tables: [TodoItems, ChapTable, NCTable, UpdateNCTable])
 class AppDatabase extends _$AppDatabase {
   // After generating code, this class needs to define a `schemaVersion` getter
   // and a constructor telling drift where the database should be stored.
   // These are described in the getting started guide: https://drift.simonbinder.eu/setup/
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
-  final logger = PersistentLogger();
 
   @override
   int get schemaVersion => 5;
@@ -326,7 +327,7 @@ class AppDatabase extends _$AppDatabase {
         isFav: ncTableObj.isFav,
       );
     } catch (e) {
-      logger.error("DB ERROR", e);
+      logger?.error("DB ERROR", e);
       return null;
     }
   }
@@ -340,7 +341,7 @@ class AppDatabase extends _$AppDatabase {
               .getSingleOrNull();
       return ncTableObj?.isFav ?? false;
     } catch (e) {
-      logger.error("DB ERROR", e);
+      logger?.error("DB ERROR", e);
       return false;
     }
   }
@@ -350,7 +351,7 @@ class AppDatabase extends _$AppDatabase {
       return await (update(nCTable)..where((tbl) => tbl.NCId.equals(NCId)))
           .write(NCTableCompanion(isFav: Value(val)));
     } catch (e) {
-      logger.error("DB ERROR", e);
+      logger?.error("DB ERROR", e);
       return -1;
     }
   }
@@ -384,6 +385,11 @@ class AppDatabase extends _$AppDatabase {
             ..where((tbl) => tbl.chapId.equals(lastReadChapId)))
           .write(ChapTableCompanion(progress: Value(chapProgress)));
     }
+  }
+
+  Future<int?> getChapProgress(String chapId) async {
+    final chapObj = await (select(chapTable)..where((e) => e.chapId.equals(chapId))..limit(1)).getSingleOrNull();
+    return chapObj?.progress;
   }
 
   Future<Ncandchapcombined> getNCHistory(String NCId) async {
@@ -796,6 +802,9 @@ class AppDatabase extends _$AppDatabase {
   );
 
   static QueryExecutor _openConnection() {
+    PersistentLogger.create(debugMode: true).then((l) {
+      logger = l;
+    });
     return driftDatabase(
       name: 'my_database',
       native: const DriftNativeOptions(

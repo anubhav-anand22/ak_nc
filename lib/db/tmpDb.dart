@@ -31,13 +31,14 @@ class NovelParaList extends Table {
   Set<Column> get primaryKey => {chapUrl};
 }
 
+PersistentLogger? logger;
+
 @DriftDatabase(tables: [TodoItems, ImgList, NovelParaList])
 class TmpDatabase extends _$TmpDatabase {
   // After generating code, this class needs to define a `schemaVersion` getter
   // and a constructor telling drift where the database should be stored.
   // These are described in the getting started guide: https://drift.simonbinder.eu/setup/
   TmpDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
-  final logger = PersistentLogger();
 
   @override
   int get schemaVersion => 6;
@@ -49,7 +50,7 @@ class TmpDatabase extends _$TmpDatabase {
         ImgListCompanion(chapUrl: Value(chapUrl), content: Value(urlListStr)),
       );
     } catch (e) {
-      logger.error("DB ERROR", e);
+      logger?.error("DB ERROR", e);
       return -1;
     }
   }
@@ -70,7 +71,7 @@ class TmpDatabase extends _$TmpDatabase {
         return null;
       }
     } catch (e) {
-      logger.error("DB ERROR", e);
+      logger?.error("DB ERROR", e);
       return null;
     }
   }
@@ -90,7 +91,7 @@ class TmpDatabase extends _$TmpDatabase {
         ),
       );
     } catch (e) {
-      logger.error("DB ERROR", e);
+      logger?.error("DB ERROR", e);
       return -1;
     }
   }
@@ -111,7 +112,7 @@ class TmpDatabase extends _$TmpDatabase {
         return (null, null);
       }
     } catch (e) {
-      logger.error("DB ERROR", e);
+      logger?.error("DB ERROR", e);
       return (null, null);
     }
   }
@@ -136,6 +137,9 @@ class TmpDatabase extends _$TmpDatabase {
   );
 
   static QueryExecutor _openConnection() {
+    PersistentLogger.create(debugMode: true).then((l) {
+      logger = l;
+    });
     return driftDatabase(
       name: 'my_tmp_database',
       native: const DriftNativeOptions(
