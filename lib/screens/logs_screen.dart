@@ -11,15 +11,18 @@ class LogScreen extends StatefulWidget {
 
 class _LogScreenState extends State<LogScreen> {
   ValueNotifier<List<String>> logList = ValueNotifier([]);
-  int id = 0;
+  List<String> ids = [];
   PersistentLogger? logger;
 
   void loadLogs() async {
     logger = await PersistentLogger.create(debugMode: true);
     logList.value = await logger?.getLogs() ?? [];
-    // id = logger.onLogAdded((String log) {
-    //   logList.value = [log, ...logList.value];
-    // });
+    final id = logger?.addEventListener((String log) {
+      logList.value = [log, ...logList.value];
+    });
+    if(id != null) {
+      ids.add(id);
+    }
   }
 
   @override
@@ -30,7 +33,9 @@ class _LogScreenState extends State<LogScreen> {
 
   @override
   void dispose() {
-    // logger?.removeOnLogAdded(id);
+    for(var id in ids) {
+      logger?.removeEventListener(id);
+    }
     super.dispose();
   }
 

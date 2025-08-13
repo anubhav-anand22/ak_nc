@@ -1,3 +1,4 @@
+import 'package:ak_nc/utils/helperFn/generateRandomString.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:logger/logger.dart';
@@ -5,6 +6,37 @@ import 'package:path_provider/path_provider.dart';
 import 'dart:io';
 import 'package:synchronized/synchronized.dart';
 import 'dart:isolate';
+
+class SharedList {
+  // Private constructor
+  SharedList._internal();
+
+  // Single static instance
+  static final SharedList _instance = SharedList._internal();
+
+  // Factory constructor to return the same instance
+  factory SharedList() => _instance;
+
+  // The actual list
+  final List<(String, Function(String))> _list = [];
+
+  // Add string
+  void add((String, Function(String)) value) {
+    _list.add(value);
+  }
+
+  // Remove string
+  void remove(String value) {
+    _list.removeWhere((a) {
+      final (String b, Function(String) _) = a;
+      return b == value;
+    });
+  }
+
+  // Get all strings
+  List<(String, dynamic Function(String))> get all => List.unmodifiable(_list);
+}
+
 
 class PersistentLogger {
   late Logger _logger;
@@ -84,6 +116,16 @@ class PersistentLogger {
     });
   }
 
+  String addEventListener(Function(String) cb) {
+    final id = generateRandomString(20);
+    SharedList().add((id, cb));
+    return id;
+  }
+
+  void removeEventListener(String id) {
+    SharedList().remove(id);
+  }
+
   Future<String> get logFilePath async => _logFile.path;
 }
 
@@ -139,6 +181,11 @@ class _SingleLinePrinter extends LogPrinter {
       message,
       if (stackTraceStr != null) '| STACK: $stackTraceStr',
     ].join(' ');
+
+    for(var i in SharedList().all) {
+      final (String _, Function(String) cb) = i;
+      cb(line);
+    }
 
     print(line);
     return [line + " <END_OF_LOG_LINE>"];
