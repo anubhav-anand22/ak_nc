@@ -1,9 +1,11 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:ak_nc/components/ProgressiveImage.dart';
 import 'package:ak_nc/components/TwoBtnRow.dart';
 import 'package:ak_nc/db/db.dart';
+import 'package:ak_nc/db/tmpDb.dart';
 import 'package:ak_nc/theme/app_theme_extension.dart';
 import 'package:ak_nc/utils/abstract_class/Scrapper.dart';
 import 'package:ak_nc/utils/helperClass/PersistentLogger.dart';
@@ -16,6 +18,57 @@ import 'package:flutter/services.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:intl/intl.dart';
 import 'package:ak_nc/utils/helperClass/Debouncer.dart';
+
+List<(String, Color, Color)> novelThemes = [
+  // Light Themes
+  (
+    'Light Classic',
+    Color(0xFFFFFFFF),
+    Color(0xFF000000),
+  ), // White bg, black text
+  (
+    'Light Sepia',
+    Color(0xFFFFF8E1),
+    Color(0xFF5D4037),
+  ), // Soft yellow bg, brown text
+  (
+    'Light Cool Gray',
+    Color(0xFFF0F4F8),
+    Color(0xFF2E3A59),
+  ), // Light gray bg, dark bluish text
+  (
+    'Light Cream',
+    Color(0xFFFFFDE7),
+    Color(0xFF3E2723),
+  ), // Cream bg, dark brown text
+  (
+    'Light Sky',
+    Color(0xFFE3F2FD),
+    Color(0xFF0D47A1),
+  ), // Pale blue bg, navy text
+  // Dark Themes
+  ('Dark Classic', Color(0xFF121212), Color(0xFFE0E0E0)), // Dark bg, light text
+  (
+    'Dark Sepia',
+    Color(0xFF2E2B25),
+    Color(0xFFE1C699),
+  ), // Dark brown bg, warm beige text
+  (
+    'Dark Blue Night',
+    Color(0xFF0D1B2A),
+    Color(0xFFBFD7ED),
+  ), // Navy bg, soft light blue text
+  (
+    'Dark Olive',
+    Color(0xFF1C1F1A),
+    Color(0xFFD4E157),
+  ), // Deep green bg, yellow-green text
+  (
+    'Dark Gray',
+    Color(0xFF1E1E1E),
+    Color(0xFFCCCCCC),
+  ), // Gray bg, soft white text
+];
 
 class NovelViewerScreen extends StatefulWidget {
   final int index;
@@ -36,13 +89,14 @@ class _NovelViewerScreenState extends State<NovelViewerScreen> {
   final Battery _battery = Battery();
   final FlutterTts flutterTts = FlutterTts();
   final debouncer = Debouncer(delay: Duration(milliseconds: 500));
-  final logger = PersistentLogger();
+  // final logger = PersistentLogger();
 
   late Timer _timer;
   late StreamSubscription<BatteryState> _batteryStateSubscription;
 
   // bool isPaused = true;
 
+  final ValueNotifier<int> novelThemeIndex = ValueNotifier(0);
   final ValueNotifier<bool> isPaused = ValueNotifier(true);
   final ValueNotifier<List<String>?> novelParaList = ValueNotifier([]);
   final ValueNotifier<bool> isFetchingListData = ValueNotifier(true);
@@ -54,13 +108,22 @@ class _NovelViewerScreenState extends State<NovelViewerScreen> {
     1.0,
     0.0,
   ));
+  int speechListIndex = -1;
+  bool shouldPlay = false;
 
   final ScrollController _scrollController = ScrollController();
 
   Future<void> loadParaList(int index) async {
     try {
+      readProgress.value = (1.0, 0.0);
       isFetchingListData.value = true;
       ChapterObj chapterObj = widget.chapObjList[index];
+      double chapProgress =
+          (await DatabaseProvider.appDatabase.getChapProgress(
+                    chapterObj.chapId,
+                  ) ??
+                  0)
+              .toDouble();
       var (
         String? headerT,
         List<String>? novelPara,
@@ -75,10 +138,26 @@ class _NovelViewerScreenState extends State<NovelViewerScreen> {
       headerTitle.value = headerT ?? "";
       novelParaList.value = novelPara;
 
+      if (chapProgress > 0) {
+        readProgress.value = (100, chapProgress.toDouble());
+
+        Future.delayed(Duration(milliseconds: 750)).then((dynamic _) {
+          final maxScroll = _scrollController.position.maxScrollExtent;
+          print("----------maxScroll-------$maxScroll");
+          print("----------chapProgress-------$chapProgress");
+          final target = maxScroll * (chapProgress / 100).clamp(0.0, 1.0);
+          print("----------target-------$target");
+          readProgress.value = (
+            _scrollController.position.maxScrollExtent,
+            target,
+          );
+        });
+      }
+
       await DatabaseProvider.appDatabase.setNCHistory(
         chapterObj.NCId,
         chapterObj.chapId,
-        null,
+        chapProgress.toInt(),
       );
     } catch (e) {
       print(e);
@@ -87,7 +166,7 @@ class _NovelViewerScreenState extends State<NovelViewerScreen> {
     }
   }
 
-  void next() async {
+  Future<void> moveToA() async {
     if (selectedIndex.value < (widget.chapObjList.length - 1)) {
       selectedIndex.value = selectedIndex.value + 1;
       isFetchingListData.value = true;
@@ -100,8 +179,8 @@ class _NovelViewerScreenState extends State<NovelViewerScreen> {
     }
   }
 
-  void previous() async {
-    if (selectedIndex.value > 1) {
+  Future<void> moveToB() async {
+    if (selectedIndex.value > 0) {
       selectedIndex.value = selectedIndex.value - 1;
       isFetchingListData.value = true;
       await loadParaList(selectedIndex.value);
@@ -113,120 +192,238 @@ class _NovelViewerScreenState extends State<NovelViewerScreen> {
     }
   }
 
+  void next() async {
+    if (widget.isReversed) {
+      await moveToB();
+    } else {
+      await moveToA();
+    }
+  }
+
+  void previous() async {
+    if (widget.isReversed) {
+      await moveToA();
+    } else {
+      await moveToB();
+    }
+  }
+
+  void speechHandler(int index) {
+    setState(() {
+      speechListIndex = index;
+    });
+    void helper(int i) async {
+      int iLen = (novelParaList.value?.length ?? 1) - 1;
+      if (iLen == 0) return;
+      final txt = novelParaList.value?[i].trim() ?? "";
+      if (txt.isEmpty) {
+        helper(min(i + 1, iLen));
+        return;
+      }
+      await flutterTts.speak(txt);
+    }
+
+    helper(speechListIndex);
+
+    flutterTts.setCompletionHandler(() {
+      int len = (novelParaList.value?.length ?? 0);
+      if (shouldPlay && speechListIndex < len) {
+        setState(() {
+          speechListIndex = speechListIndex + 1;
+        });
+        helper(speechListIndex);
+      } else {
+        shouldPlay = false;
+        isPaused.value = true;
+        setState(() {
+          speechListIndex = -1;
+        });
+      }
+    });
+  }
+
   void showBottomSheet(String url, int index) {
     final appColors = Theme.of(context).extension<AppThemeExtension>()!.colors;
+    double screenWidth = MediaQuery.of(context).size.width;
+    int themeColumnNum = 3;
+    double themeColumnPadding = 10;
+    double themeColumnWidth =
+        (screenWidth / themeColumnNum) -
+        ((themeColumnNum - 1) * themeColumnPadding);
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
       builder: (BuildContext context) {
-        return Container(
-          padding: EdgeInsets.all(16),
-          height: 300,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                widget.chapObjList[selectedIndex.value].chapName,
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-              ),
-              // ListTile(
-              //   leading: Icon(Icons.share),
-              //   title: Text("Download"),
-              //   onTap: () {
-              //     print("not implemented");
-              //   },
-              // ),
-              SizedBox(height: 10),
-              ValueListenableBuilder(
-                valueListenable: isPaused,
-                builder: (context, isPausedS, _) {
-                  return Column(
-                    children: [
-                      ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: appColors.primary,
-                        ),
-                        onPressed: () async {
-                          if (isPausedS) {
-                            try {
-                              String text =
-                                  novelParaList.value
-                                      ?.sublist(index)
-                                      .join("\n") ??
-                                  "";
-                              int max =
-                                  (await flutterTts.getMaxSpeechInputLength) ??
-                                  0;
-                              text = text.substring(0, max);
-                              print(text.length);
-                              print(max);
-                              print(text.substring(0, 100));
-                              // flutterTts.setVolume(volume)
-                              print(await flutterTts.speak(text));
-                            } catch (e) {
-                              logger.error("Speech error", e);
-                            }
-                          } else {
-                            await flutterTts.stop();
-                          }
-                        },
-                        child: SizedBox(
-                          width: double.infinity,
-                          child: isPausedS
-                              ? Text(
-                                  "Start speech from \"${novelParaList.value?[index].substring(0, 10) ?? ""}\"",
-                                  style: TextStyle(color: appColors.primaryTxt),
-                                )
-                              : Text(
-                                  "Pause speech",
-                                  style: TextStyle(color: appColors.primaryTxt),
+        return DraggableScrollableSheet(
+          expand: false,
+          initialChildSize: 0.5,
+          minChildSize: 0.3,
+          maxChildSize: 0.95,
+          builder: (context, scrollController) {
+            return Container(
+              child: ListView(
+                controller: scrollController,
+                padding: EdgeInsets.all(16),
+                children: [
+                  Text(
+                    widget.chapObjList[selectedIndex.value].chapName,
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
+                  SizedBox(height: 10),
+                  ValueListenableBuilder(
+                    valueListenable: isPaused,
+                    builder: (context, isPausedS, _) {
+                      return Column(
+                        children: [
+                          ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: appColors.primary,
+                            ),
+                            onPressed: () async {
+                              if (isPausedS) {
+                                shouldPlay = true;
+                                speechHandler(index);
+                              } else {
+                                shouldPlay = false;
+                                await flutterTts.stop();
+                              }
+                            },
+                            child: SizedBox(
+                              width: double.infinity,
+                              child: isPausedS
+                                  ? Text(
+                                      "Start speech from \"${novelParaList.value?[index].substring(0, 10) ?? ""}\"",
+                                      style: TextStyle(
+                                        color: appColors.primaryTxt,
+                                      ),
+                                    )
+                                  : Text(
+                                      "Pause speech",
+                                      style: TextStyle(
+                                        color: appColors.primaryTxt,
+                                      ),
+                                    ),
+                            ),
+                          ),
+                          ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: appColors.primary,
+                            ),
+                            onPressed: () async {
+                              if (isPausedS) {
+                                shouldPlay = true;
+                                speechHandler(0);
+                              } else {
+                                shouldPlay = false;
+                                await flutterTts.stop();
+                              }
+                            },
+                            child: SizedBox(
+                              width: double.infinity,
+                              child: isPausedS
+                                  ? Text(
+                                      "Start speech from start",
+                                      style: TextStyle(
+                                        color: appColors.primaryTxt,
+                                      ),
+                                    )
+                                  : Text(
+                                      "Pause speech",
+                                      style: TextStyle(
+                                        color: appColors.primaryTxt,
+                                      ),
+                                    ),
+                            ),
+                          ),
+                          speechListIndex == -1
+                              ? SizedBox.shrink()
+                              : ElevatedButton(
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: appColors.primary,
+                                  ),
+                                  onPressed: () async {
+                                    if (isPausedS) {
+                                      shouldPlay = true;
+                                      speechHandler(speechListIndex);
+                                    } else {
+                                      shouldPlay = false;
+                                      await flutterTts.stop();
+                                    }
+                                  },
+                                  child: SizedBox(
+                                    width: double.infinity,
+                                    child: isPausedS
+                                        ? Text(
+                                            'Continue from "${novelParaList.value?[speechListIndex].substring(0, 10) ?? ""}"',
+                                            style: TextStyle(
+                                              color: appColors.primaryTxt,
+                                            ),
+                                          )
+                                        : Text(
+                                            "Pause speech",
+                                            style: TextStyle(
+                                              color: appColors.primaryTxt,
+                                            ),
+                                          ),
+                                  ),
                                 ),
-                        ),
-                      ),
-                      ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: appColors.primary,
-                        ),
-                        onPressed: () async {
-                          if (isPausedS) {
-                            try {
-                              String text =
-                                  novelParaList.value?.toList().join("\n") ??
-                                  "";
-                              int max =
-                                  (await flutterTts.getMaxSpeechInputLength) ??
-                                  0;
-                              text = text.substring(0, max);
-                              print(text.length);
-                              print(max);
-                              print(text.substring(0, 100));
-                              // flutterTts.setVolume(volume)
-                              print(await flutterTts.speak(text));
-                            } catch (e) {
-                              logger.error("Speech error", e);
-                            }
-                          } else {
-                            await flutterTts.stop();
-                          }
-                        },
-                        child: SizedBox(
-                          width: double.infinity,
-                          child: isPausedS
-                              ? Text(
-                                  "Start speech from start",
-                                  style: TextStyle(color: appColors.primaryTxt),
-                                )
-                              : Text(
-                                  "Pause speech",
-                                  style: TextStyle(color: appColors.primaryTxt),
+                        ],
+                      );
+                    },
+                  ),
+                  SizedBox(height: 10),
+                  Text("Theme"),
+                  SizedBox(height: 10),
+                  ValueListenableBuilder(
+                    valueListenable: novelThemeIndex,
+                    builder: (ctx, novelThemeIndexS, _) {
+                      return Wrap(
+                        spacing: themeColumnPadding,
+                        runSpacing: themeColumnPadding,
+                        children: [
+                          ...List.generate(novelThemes.length, (index) {
+                            final (String name, Color bgColor, Color txtColor) =
+                                novelThemes[index];
+                            return InkWell(
+                              onTap: () {
+                                novelThemeIndex.value = index;
+                              },
+                              child: Container(
+                                padding: EdgeInsets.all(8.0),
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(
+                                    novelThemeIndexS == index
+                                        ? (themeColumnWidth / 2)
+                                        : 10,
+                                  ),
+                                  color: bgColor,
+                                  border: Border.all(
+                                    width: 2,
+                                    color: novelThemeIndexS == index
+                                        ? appColors.primary
+                                        : Color.fromARGB(0, 255, 255, 255),
+                                  ),
                                 ),
-                        ),
-                      ),
-                    ],
-                  );
-                },
+                                width: themeColumnWidth,
+                                height: themeColumnWidth,
+                                child: Center(
+                                  child: Text(
+                                    name,
+                                    style: TextStyle(color: txtColor),
+                                    textAlign: TextAlign.center,
+                                  ),
+                                ),
+                              ),
+                            );
+                          }),
+                        ],
+                      );
+                    },
+                  ),
+                ],
               ),
-            ],
-          ),
+            );
+          },
         );
       },
     );
@@ -261,6 +458,8 @@ class _NovelViewerScreenState extends State<NovelViewerScreen> {
     print(
       "------------------ chap progress set [novel] -------------------------",
     );
+    // var (double t, double p) = readProgress.value;
+    // if (p > _scrollController.position.pixels) return;
     readProgress.value = (
       _scrollController.position.maxScrollExtent,
       _scrollController.position.pixels,
@@ -351,225 +550,251 @@ class _NovelViewerScreenState extends State<NovelViewerScreen> {
     // Scrapper? scr =
     //     scrappers[chapterObj.scrapperNCType]![chapterObj.scrapperId];
     // String referer = "${scr?.baseUrl}/" ?? "https://google.com/";
-    return Scaffold(
-      // appBar: AppBar(title: Text(widget.chapObjList[widget.index].chapName)),
-      body: LayoutBuilder(
-        builder: (context, container) {
-          return ValueListenableBuilder(
-            valueListenable: isFetchingListData,
-            builder: (isFetchingListDataCtx, isFetchingListDataValue, _) {
-              if (isFetchingListDataValue) {
-                return Container(
-                  width: container.maxWidth,
-                  height: container.maxWidth,
-                  child: Padding(
-                    padding: EdgeInsetsGeometry.all(20),
-                    child: Column(
-                      children: [
-                        CircularProgressIndicator(),
-                        Text('Loading image list'),
-                      ],
-                    ),
-                  ),
-                );
-              }
+    return ValueListenableBuilder(
+      valueListenable: novelThemeIndex,
+      builder: (context, novelThemeIndexS, _) {
+        final (String name, Color bgColor, Color txtColor) =
+            novelThemes[novelThemeIndexS];
+        return Scaffold(
+          // appBar: AppBar(title: Text(widget.chapObjList[widget.index].chapName)),
+          backgroundColor: bgColor,
+          body: LayoutBuilder(
+            builder: (context, container) {
               return ValueListenableBuilder(
-                valueListenable: novelParaList,
-                builder: (context, value, _) {
-                  if (value == null) {
-                    return Text("Unable to fetch image list");
-                  }
-                  return Column(
-                    children: [
-                      Expanded(
-                        child: ListView(
-                          controller: _scrollController,
-                          physics: BouncingScrollPhysics(),
-                          padding: const EdgeInsets.symmetric(
-                            vertical: 20,
-                            horizontal: 16,
-                          ),
+                valueListenable: isFetchingListData,
+                builder: (isFetchingListDataCtx, isFetchingListDataValue, _) {
+                  if (isFetchingListDataValue) {
+                    return Container(
+                      width: container.maxWidth,
+                      height: container.maxWidth,
+                      child: Padding(
+                        padding: EdgeInsetsGeometry.all(20),
+                        child: Column(
                           children: [
-                            // 🔼 Top widget
-                            Center(
-                              child: ValueListenableBuilder(
-                                valueListenable: headerTitle,
-                                builder: (context, value, _) {
-                                  return Text(
-                                    '📖 Chapter: $value',
-                                    style: TextStyle(
-                                      fontSize: 18,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  );
-                                },
+                            CircularProgressIndicator(),
+                            Text('Loading image list'),
+                          ],
+                        ),
+                      ),
+                    );
+                  }
+                  return ValueListenableBuilder(
+                    valueListenable: novelParaList,
+                    builder: (context, value, _) {
+                      if (value == null) {
+                        return Text("Unable to fetch image list");
+                      }
+                      return Column(
+                        children: [
+                          Expanded(
+                            child: ListView(
+                              controller: _scrollController,
+                              physics: BouncingScrollPhysics(),
+                              padding: const EdgeInsets.symmetric(
+                                vertical: 20,
+                                horizontal: 16,
                               ),
-                            ),
-                            SizedBox(height: 20),
-                            ValueListenableBuilder(
-                              valueListenable: selectedIndex,
-                              builder: (ctx, selectedIndex, _) {
-                                return ButtonRow(
-                                  button2Text: "Next",
-                                  button1Text: "Previous",
-                                  onButton1Tap: previous,
-                                  onButton2Tap: next,
-                                  isBtn1Show: selectedIndex > 0,
-                                  isBtn2Show:
-                                      selectedIndex <
-                                      widget.chapObjList.length - 1,
-                                );
-                              },
-                            ),
-                            SizedBox(height: 20),
-
-                            ...List.generate(value.length, (index) {
-                              return GestureDetector(
-                                onTap: () =>
-                                    showBottomSheet(value[index], index),
-                                child: Padding(
-                                  padding: const EdgeInsets.only(bottom: 12),
-                                  child: Text(
-                                    value[index],
-                                    style: TextStyle(fontSize: 16, height: 1.5),
+                              children: [
+                                // 🔼 Top widget
+                                Center(
+                                  child: ValueListenableBuilder(
+                                    valueListenable: headerTitle,
+                                    builder: (context, value, _) {
+                                      return Text(
+                                        '📖 Chapter: $value',
+                                        style: TextStyle(
+                                          fontSize: 18,
+                                          fontWeight: FontWeight.bold,
+                                          color: txtColor,
+                                        ),
+                                      );
+                                    },
                                   ),
                                 ),
-                              );
-                            }),
+                                SizedBox(height: 20),
+                                ValueListenableBuilder(
+                                  valueListenable: selectedIndex,
+                                  builder: (ctx, selectedIndex, _) {
+                                    return ButtonRow(
+                                      button2Text: "Next",
+                                      button1Text: "Previous",
+                                      onButton1Tap: previous,
+                                      onButton2Tap: next,
+                                      isBtn1Show: selectedIndex > 0,
+                                      isBtn2Show:
+                                          selectedIndex <
+                                          widget.chapObjList.length - 1,
+                                    );
+                                  },
+                                ),
+                                SizedBox(height: 20),
 
-                            // // 🔁 Paragraphs as a list
-                            // ...value.mapIndexed((index, para) {
-                            //   return GestureDetector(
-                            //     onTap: () => showBottomSheet(para, index),
-                            //     child: Padding(
-                            //       padding: const EdgeInsets.only(bottom: 12),
-                            //       child: Text(
-                            //         para,
-                            //         style: TextStyle(fontSize: 16, height: 1.5),
-                            //       ),
-                            //     ),
-                            //   );
-                            // }),
-
-                            // 🔽 Bottom widget
-                            SizedBox(height: 30),
-                            Center(
-                              child: Text(
-                                '--- End of Chapter ---',
-                                style: TextStyle(color: Colors.grey),
-                              ),
-                            ),
-                            SizedBox(height: 30),
-                            // Row(children: [Container(child: Text("Next"))]),
-                            ValueListenableBuilder(
-                              valueListenable: selectedIndex,
-                              builder: (ctx, selectedIndex, _) {
-                                return ButtonRow(
-                                  button2Text: "Next",
-                                  button1Text: "Previous",
-                                  onButton1Tap: () {},
-                                  onButton2Tap: next,
-                                  isBtn1Show: selectedIndex > 0,
-                                  isBtn2Show:
-                                      selectedIndex <
-                                      widget.chapObjList.length - 1,
-                                );
-                              },
-                            ),
-
-                            SizedBox(height: 20),
-                          ],
-                        ),
-                      ),
-                      Container(
-                        // color: Colors.blue,
-                        padding: EdgeInsets.symmetric(
-                          vertical: 4,
-                          horizontal: 16,
-                        ),
-                        width: double.infinity,
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            ValueListenableBuilder(
-                              valueListenable: batteryStat,
-                              builder: (ctx, batteryStat, _) {
-                                var (int bLevel, bool isCharging) = batteryStat;
-                                return Row(
-                                  children: [
-                                    Icon(
-                                      isCharging
-                                          ? Icons.battery_charging_full
-                                          : Icons.battery_full,
-                                      size: 14,
+                                ...List.generate(value.length, (index) {
+                                  return GestureDetector(
+                                    onTap: () =>
+                                        showBottomSheet(value[index], index),
+                                    child: Padding(
+                                      padding: const EdgeInsets.only(
+                                        bottom: 12,
+                                      ),
+                                      child: Text(
+                                        value[index],
+                                        style: TextStyle(
+                                          fontSize: 16,
+                                          height: 1.5,
+                                          color: txtColor,
+                                        ),
+                                      ),
                                     ),
-                                    Text(
-                                      "$bLevel%",
-                                      style: TextStyle(fontSize: 12),
-                                    ),
-                                  ],
-                                );
-                              },
+                                  );
+                                }),
+
+                                // // 🔁 Paragraphs as a list
+                                // ...value.mapIndexed((index, para) {
+                                //   return GestureDetector(
+                                //     onTap: () => showBottomSheet(para, index),
+                                //     child: Padding(
+                                //       padding: const EdgeInsets.only(bottom: 12),
+                                //       child: Text(
+                                //         para,
+                                //         style: TextStyle(fontSize: 16, height: 1.5),
+                                //       ),
+                                //     ),
+                                //   );
+                                // }),
+
+                                // 🔽 Bottom widget
+                                SizedBox(height: 30),
+                                Center(
+                                  child: Text(
+                                    '--- End of Chapter ---',
+                                    style: TextStyle(color: Colors.grey),
+                                  ),
+                                ),
+                                SizedBox(height: 30),
+                                // Row(children: [Container(child: Text("Next"))]),
+                                ValueListenableBuilder(
+                                  valueListenable: selectedIndex,
+                                  builder: (ctx, selectedIndex, _) {
+                                    return ButtonRow(
+                                      button2Text: "Next",
+                                      button1Text: "Previous",
+                                      onButton1Tap: () {},
+                                      onButton2Tap: next,
+                                      isBtn1Show: selectedIndex > 0,
+                                      isBtn2Show:
+                                          selectedIndex <
+                                          widget.chapObjList.length - 1,
+                                    );
+                                  },
+                                ),
+
+                                SizedBox(height: 20),
+                              ],
                             ),
-                            ValueListenableBuilder(
-                              valueListenable: readProgress,
-                              builder: (ctx, readProgress, _) {
-                                var (double total, double progress) =
-                                    readProgress;
-                                String val = "0%";
-                                if (progress > 0) {
-                                  val =
-                                      '${((progress / total) * 100).toStringAsFixed(1)}%';
-                                }
-                                return Text(
-                                  val,
-                                  style: TextStyle(fontSize: 12),
-                                );
-                                // return Text(
-                                //   `${progress / total}`,
-                                //   style: TextStyle(fontSize: 12),
-                                // );
-                              },
+                          ),
+                          Container(
+                            // color: Colors.blue,
+                            padding: EdgeInsets.symmetric(
+                              vertical: 4,
+                              horizontal: 16,
                             ),
-                            ValueListenableBuilder(
-                              valueListenable: timeStr,
-                              builder: (ctx, timeStr, _) {
-                                return Text(
-                                  timeStr,
-                                  style: TextStyle(fontSize: 12),
-                                );
-                              },
+                            width: double.infinity,
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                ValueListenableBuilder(
+                                  valueListenable: batteryStat,
+                                  builder: (ctx, batteryStat, _) {
+                                    var (int bLevel, bool isCharging) =
+                                        batteryStat;
+                                    return Row(
+                                      children: [
+                                        Icon(
+                                          isCharging
+                                              ? Icons.battery_charging_full
+                                              : Icons.battery_full,
+                                          size: 14,
+                                          color: txtColor,
+                                        ),
+                                        Text(
+                                          "$bLevel%",
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            color: txtColor,
+                                          ),
+                                        ),
+                                      ],
+                                    );
+                                  },
+                                ),
+                                ValueListenableBuilder(
+                                  valueListenable: readProgress,
+                                  builder: (ctx, readProgress, _) {
+                                    var (double total, double progress) =
+                                        readProgress;
+                                    String val = "0%";
+                                    if (progress > 0) {
+                                      val =
+                                          '${((progress / total) * 100).toStringAsFixed(1)}%';
+                                    }
+                                    return Text(
+                                      val,
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: txtColor,
+                                      ),
+                                    );
+                                    // return Text(
+                                    //   `${progress / total}`,
+                                    //   style: TextStyle(fontSize: 12),
+                                    // );
+                                  },
+                                ),
+                                ValueListenableBuilder(
+                                  valueListenable: timeStr,
+                                  builder: (ctx, timeStr, _) {
+                                    return Text(
+                                      timeStr,
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: txtColor,
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ],
                             ),
-                          ],
-                        ),
-                      ),
-                    ],
+                          ),
+                        ],
+                      );
+
+                      // return ListView.builder(
+                      //   shrinkWrap: true,
+                      //   physics: BouncingScrollPhysics(),
+                      //   itemCount: value.length,
+                      //   itemBuilder: (context, index) {
+                      //     return GestureDetector(
+                      //       child: Text(value[index]),
+                      //       onTap: () {
+                      //         showBottomSheet(value[index], index);
+                      //       },
+                      //     );
+                      //     // return AspectRatioImage(
+                      //     //   url: value[index],
+                      //     //   referer: referer,
+                      //     //   onTap: showBottomSheet,
+                      //     // );
+                      //   },
+                      // );
+                    },
                   );
-
-                  // return ListView.builder(
-                  //   shrinkWrap: true,
-                  //   physics: BouncingScrollPhysics(),
-                  //   itemCount: value.length,
-                  //   itemBuilder: (context, index) {
-                  //     return GestureDetector(
-                  //       child: Text(value[index]),
-                  //       onTap: () {
-                  //         showBottomSheet(value[index], index);
-                  //       },
-                  //     );
-                  //     // return AspectRatioImage(
-                  //     //   url: value[index],
-                  //     //   referer: referer,
-                  //     //   onTap: showBottomSheet,
-                  //     // );
-                  //   },
-                  // );
                 },
               );
             },
-          );
-        },
-      ),
+          ),
+        );
+      },
     );
   }
 }

@@ -1,15 +1,16 @@
 import 'dart:async';
+import 'dart:io';
 
-import 'package:ak_nc/components/ProgressiveImage.dart';
 import 'package:ak_nc/components/TwoBtnRow.dart';
 import 'package:ak_nc/db/db.dart';
 import 'package:ak_nc/utils/abstract_class/Scrapper.dart';
 import 'package:ak_nc/utils/helperClass/PersistentLogger.dart';
+import 'package:ak_nc/utils/helperFn/copyToPictures.dart';
+import 'package:ak_nc/utils/helperFn/downloadAndSaveImageWithProgress.dart';
 import 'package:ak_nc/utils/models/chapter_obj.dart';
 import 'package:ak_nc/utils/scrappers/main.dart';
 import 'package:battery_plus/battery_plus.dart';
-import 'package:cached_network_image/cached_network_image.dart';
-import 'package:extended_image/extended_image.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -33,7 +34,7 @@ class MangaViewerScreen extends StatefulWidget {
 class _MangaViewerScreenState extends State<MangaViewerScreen> {
   final Battery _battery = Battery();
   final debouncer = Debouncer(delay: Duration(milliseconds: 500));
-  final logger = PersistentLogger();
+  // final logger = PersistentLogger();
 
   late Timer _timer;
   late StreamSubscription<BatteryState> _batteryStateSubscription;
@@ -50,10 +51,19 @@ class _MangaViewerScreenState extends State<MangaViewerScreen> {
 
   final ScrollController _scrollController = ScrollController();
 
+  final List<CancelToken> cancelTokens = [];
+
   Future<void> loadUrlList(int index) async {
     try {
+      readProgress.value = (1.0, 0.0);
       isFetchingListData.value = true;
       ChapterObj chapterObj = widget.chapObjList[index];
+      double chapProgress =
+          (await DatabaseProvider.appDatabase.getChapProgress(
+                    chapterObj.chapId,
+                  ) ??
+                  0)
+              .toDouble();
       List<String>? imgList =
           await scrappers[chapterObj.scrapperNCType]![chapterObj.scrapperId]!
               .getImageUrls(chapterObj.chapUrl);
@@ -70,14 +80,31 @@ class _MangaViewerScreenState extends State<MangaViewerScreen> {
         chapterObj.chapId,
         null,
       );
+
+      if (chapProgress > 0) {
+        readProgress.value = (100, chapProgress.toDouble());
+
+        Future.delayed(Duration(milliseconds: 750)).then((dynamic _) {
+          final maxScroll = _scrollController.position.maxScrollExtent;
+          print("----------maxScroll-------$maxScroll");
+          print("----------chapProgress-------$chapProgress");
+          final target = maxScroll * (chapProgress / 100).clamp(0.0, 1.0);
+          print("----------target-------$target");
+          readProgress.value = (
+            _scrollController.position.maxScrollExtent,
+            target,
+          );
+        });
+      }
     } catch (e) {
-      logger.error("DB ERROR", e);
+      // logger.error("DB ERROR", e);
+      print(e);
     } finally {
       isFetchingListData.value = false;
     }
   }
 
-  void showBottomSheet(String url) {
+  void showBottomSheet(String url, String filename) {
     showModalBottomSheet(
       context: context,
       builder: (BuildContext context) {
@@ -94,8 +121,22 @@ class _MangaViewerScreenState extends State<MangaViewerScreen> {
               ListTile(
                 leading: Icon(Icons.share),
                 title: Text("Download"),
-                onTap: () {
-                  print("not implemented");
+                onTap: () async {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('⌛ Downloading image "$filename"')),
+                  );
+                  CancelToken cancelToken = CancelToken();
+                  cancelTokens.add(cancelToken);
+                  final filePath = await downloadAndSaveImageWithProgress(
+                    imageUrl: url,
+                    filename: filename,
+                    onProgress: (r, t) {},
+                    cancelToken: cancelToken,
+                  );
+                  await copyToPictures(filePath, filename);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('✅ Downloaded image "$filename"')),
+                  );
                 },
               ),
             ],
@@ -105,7 +146,7 @@ class _MangaViewerScreenState extends State<MangaViewerScreen> {
     );
   }
 
-  void next() async {
+  Future<void> moveToA() async {
     if (selectedIndex.value < (widget.chapObjList.length - 1)) {
       selectedIndex.value = selectedIndex.value + 1;
       isFetchingListData.value = true;
@@ -118,7 +159,7 @@ class _MangaViewerScreenState extends State<MangaViewerScreen> {
     }
   }
 
-  void previous() async {
+  Future<void> moveToB() async {
     if (selectedIndex.value > 1) {
       selectedIndex.value = selectedIndex.value - 1;
       isFetchingListData.value = true;
@@ -128,6 +169,22 @@ class _MangaViewerScreenState extends State<MangaViewerScreen> {
         duration: Duration(microseconds: 300),
         curve: Curves.easeInOut,
       );
+    }
+  }
+
+  Future<void> next() async {
+    if (widget.isReversed) {
+      await moveToB();
+    } else {
+      await moveToA();
+    }
+  }
+
+  Future<void> previous() async {
+    if (widget.isReversed) {
+      await moveToA();
+    } else {
+      await moveToB();
     }
   }
 
@@ -195,6 +252,9 @@ class _MangaViewerScreenState extends State<MangaViewerScreen> {
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     _timer.cancel();
     _batteryStateSubscription.cancel();
+    for (var cancelToken in cancelTokens) {
+      cancelToken.cancel();
+    }
     super.dispose();
   }
 
@@ -203,7 +263,9 @@ class _MangaViewerScreenState extends State<MangaViewerScreen> {
     ChapterObj chapterObj = widget.chapObjList[widget.index];
     Scrapper? scr =
         scrappers[chapterObj.scrapperNCType]![chapterObj.scrapperId];
-    String referer = "${scr?.baseUrl}/" ?? "https://google.com/";
+    String referer = scr?.baseUrl != null
+        ? "${scr?.baseUrl}/"
+        : "https://google.com/";
     double screenWidth = MediaQuery.of(context).size.width;
     return Scaffold(
       // appBar: AppBar(title: Text(widget.chapObjList[widget.index].chapName)),
@@ -262,6 +324,9 @@ class _MangaViewerScreenState extends State<MangaViewerScreen> {
                                 referer: referer,
                                 onTap: showBottomSheet,
                                 screenWidth: screenWidth,
+                                cancelTokenCb: (token) {
+                                  cancelTokens.add(token);
+                                },
                               );
                             }),
                             ValueListenableBuilder(
@@ -372,95 +437,176 @@ class _MangaViewerScreenState extends State<MangaViewerScreen> {
 class AspectRatioImage extends StatelessWidget {
   final String url;
   final String referer;
-  final Function(String url) onTap;
+  final Function(String url, String fileName) onTap;
   final double screenWidth;
+  final Function(CancelToken token) cancelTokenCb;
 
   const AspectRatioImage({
     required this.url,
     required this.referer,
     required this.onTap,
     required this.screenWidth,
+    required this.cancelTokenCb,
     super.key,
   });
 
+  Future<String> _loadImg(Function(double) onProgress) async {
+    final filename = url.replaceAll(RegExp(r'[^a-zA-Z0-9.]'), '');
+
+    CancelToken cancelToken = CancelToken();
+    cancelTokenCb(cancelToken);
+    return await downloadAndSaveImageWithProgress(
+      imageUrl: url,
+      filename: filename,
+      onProgress: (r, t) {
+        onProgress(r / t);
+      },
+      cancelToken: cancelToken,
+    );
+
+    // return DownloadQueue.enqueue<String>(() async {
+    //   CancelToken cancelToken = CancelToken();
+    //   cancelTokenCb(cancelToken);
+    //   return await downloadAndSaveImageWithProgress(
+    //     imageUrl: url,
+    //     filename: filename,
+    //     onProgress: (r, t) {
+    //       print(r / t);
+    //       onProgress(r / t);
+    //     },
+    //     cancelToken: cancelToken,
+    //   );
+    // });
+
+    // return
+  }
+
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        return GestureDetector(
-          onTap: () {
-            onTap(url);
-          },
-          // child: ExtendedImage.network(
-          //   url,
-          //   headers: {"Referer": referer},
-          //   fit: BoxFit.fitWidth,
-          //   enableLoadState: true,
-          //   cache: true,
-          //   mode: ExtendedImageMode.gesture,
-          //   clearMemoryCacheWhenDispose: false,
-          // ),
-          child: CachedNetworkImage(
-            imageUrl: url,
-            httpHeaders: {"Referer": referer},
-            width: screenWidth,
-            fit: BoxFit.fitWidth,
-            progressIndicatorBuilder: (context, url, downloadProgress) {
-              return Padding(
-                padding: EdgeInsetsGeometry.symmetric(
-                  vertical: 100,
-                  horizontal: 20,
-                ),
-                child: Column(
-                  children: [
-                    CircularProgressIndicator(value: downloadProgress.progress),
-                    Text(
-                      '${((downloadProgress.progress ?? 0) * 100).toStringAsFixed(0)}%',
-                    ),
-                  ],
-                ),
-              );
-            },
-            errorWidget: (context, url, error) => Icon(Icons.error),
-          ),
-          // child: ProgressiveImage(
-          //   url: url,
-          //   referer: referer, // optional
-          //   cache: true,
-          // ),
-          // child: Image.network(
-          //   url,
-          //   headers: {
-          //     "User-Agent":
-          //         'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36',
-          //     "Referer": referer,
-          //   },
-          //   width: constraints.maxWidth, // screen width
-          //   fit: BoxFit.fitWidth,
-          //   loadingBuilder: (context, child, loadingProgress) {
-          //     if (loadingProgress == null) return child;
+    final progressNotifier = ValueNotifier<double>(0);
 
-          //     final expected = loadingProgress.expectedTotalBytes ?? 1;
-          //     final loaded = loadingProgress.cumulativeBytesLoaded;
-
-          //     final progress = loaded / expected;
-
-          //     return Padding(
-          //       padding: EdgeInsetsGeometry.symmetric(
-          //         vertical: 100,
-          //         horizontal: 20,
-          //       ),
-          //       child: Column(
-          //         children: [
-          //           CircularProgressIndicator(value: progress),
-          //           Text('${(progress * 100).toStringAsFixed(0)}%'),
-          //         ],
-          //       ),
-          //     );
-          //   },
-          // ),
-        );
-      },
+    return GestureDetector(
+      onTap: () => onTap(url, url.replaceAll(RegExp(r'[^a-zA-Z0-9.]'), '')),
+      child: FutureBuilder<String>(
+        future: _loadImg((p) => progressNotifier.value = p),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return Padding(
+              padding: const EdgeInsets.symmetric(
+                vertical: 100,
+                horizontal: 20,
+              ),
+              child: ValueListenableBuilder<double>(
+                valueListenable: progressNotifier,
+                builder: (context, progress, _) {
+                  return Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      CircularProgressIndicator(value: progress),
+                      const SizedBox(height: 8),
+                      Text('${(progress * 100).toStringAsFixed(1)}%'),
+                    ],
+                  );
+                },
+              ),
+            );
+          } else if (snapshot.hasError) {
+            return const Icon(Icons.error, size: 48, color: Colors.red);
+          } else {
+            return ConstrainedBox(
+              constraints: BoxConstraints(minHeight: 20),
+              child: Image.file(File(snapshot.data!), fit: BoxFit.cover),
+            );
+          }
+        },
+      ),
     );
   }
 }
+
+class DownloadQueue {
+  static final _queue = <Future>[];
+  static const maxConcurrent = 3;
+
+  static Future<T> enqueue<T>(Future<T> Function() task) async {
+    while (_queue.length >= maxConcurrent) {
+      await Future.any(_queue);
+    }
+    final future = task();
+    _queue.add(future);
+    future.whenComplete(() => _queue.remove(future));
+    return future;
+  }
+}
+
+// class AspectRatioImage extends StatefulWidget {
+//   final String url;
+//   final String referer;
+//   final Function(String url) onTap;
+//   final double screenWidth;
+
+//   const AspectRatioImage({
+//     required this.url,
+//     required this.referer,
+//     required this.onTap,
+//     required this.screenWidth,
+//     super.key,
+//   });
+
+//   @override
+//   State<AspectRatioImage> createState() => _AspectRatioImageState();
+// }
+
+// class _AspectRatioImageState extends State<AspectRatioImage> {
+//   double progress = 0;
+//   String? imageFilePath;
+
+//   void loadImg() async {
+//     final filename = widget.url.replaceAll(RegExp(r'[^a-zA-Z0-9]'), '');
+//     final filePath = await downloadAndSaveImageWithProgress(
+//       imageUrl: widget.url,
+//       filename: filename,
+//       onProgress: (r, t) {
+//         setState(() {
+//           progress = (r / t);
+//         });
+//       },
+//     );
+//     setState(() {
+//       imageFilePath = filePath;
+//     });
+//   }
+
+//   @override
+//   void initState() {
+//     loadImg();
+//     super.initState();
+//   }
+
+//   @override
+//   Widget build(BuildContext context) {
+//     return LayoutBuilder(
+//       builder: (context, constraints) {
+//         return GestureDetector(
+//           onTap: () {
+//             widget.onTap(widget.url);
+//           },
+//           child: imageFilePath == null
+//               ? Padding(
+//                   padding: const EdgeInsetsGeometry.symmetric(
+//                     vertical: 100,
+//                     horizontal: 20,
+//                   ),
+//                   child: Column(
+//                     children: [
+//                       CircularProgressIndicator(value: progress),
+//                       Text('${((progress) * 100).toStringAsFixed(1)}%'),
+//                     ],
+//                   ),
+//                 )
+//               : Image.file(File(imageFilePath!)),
+//         );
+//       },
+//     );
+//   }
+// }
