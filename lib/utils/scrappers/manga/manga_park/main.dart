@@ -43,7 +43,7 @@ class CN_Class implements Scrapper {
 
   @override
   Future<List<Scrapper_basic_obj>> getLatest() async {
-    var res = await http.get(Uri.parse("https://mangapark.io/latest/2"));
+    var res = await http.get(Uri.parse("https://mangapark.io/latest/2")).timeout(const Duration(seconds: 6));
 
     print(res.statusCode);
 
@@ -82,7 +82,7 @@ class CN_Class implements Scrapper {
     final uri = Uri.parse(
       "https://mangapark.io/search",
     ).replace(queryParameters: {'word': query});
-    var res = await http.get(uri, headers: {'Cookie': 'nsfw=2;'});
+    var res = await http.get(uri, headers: {'Cookie': 'nsfw=2;'}).timeout(const Duration(seconds: 6));
 
     print(res.statusCode);
 
@@ -190,7 +190,7 @@ class CN_Class implements Scrapper {
         return dbImgList;
       }
 
-      var res = await http.get(Uri.parse(chapUrl));
+      var res = await http.get(Uri.parse(chapUrl)).timeout(const Duration(seconds: 6));
 
       print(res.statusCode);
 
@@ -252,7 +252,7 @@ Future<ScrapperInfoReturnObj> getLatestInfoPageDataHelperFn(
 ) async {
   print('--------------------------------- getting date 2 isLatest: $isLatest');
   final uri = Uri.parse(url);
-  var res = await http.get(uri, headers: {'Cookie': 'nsfw=2;'});
+  var res = await http.get(uri, headers: {'Cookie': 'nsfw=2;'}).timeout(const Duration(seconds: 6));
 
   print(res.statusCode);
 
@@ -304,7 +304,8 @@ Future<ScrapperInfoReturnObj> getLatestInfoPageDataHelperFn(
 
   db.insertNC(ncObj);
 
-  int chapSortNumMut = chapElList.length;
+  int chapSortNumMut = 0;
+  // int chapSortNumMut = chapElList.length;
 
   List<ChapterObj> chapObjList = [];
   List<ChapterObj> latestChapObjList = [];
@@ -326,7 +327,8 @@ Future<ScrapperInfoReturnObj> getLatestInfoPageDataHelperFn(
         .querySelector('time[q\\:key="ST_1"]')
         ?.attributes["data-time"];
     int chapSortNum = chapSortNumMut;
-    chapSortNumMut--;
+    chapSortNumMut++;
+    // chapSortNumMut--;
     DateTime? releaseDate;
 
     if (releaseDateTxt != null) {

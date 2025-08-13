@@ -311,8 +311,10 @@ Future<ScrapperInfoReturnObj> getLatestInfoPageDataHelperFn(
   List<ChapterObj> chapObjList = [];
   List<ChapterObj> latestChapObjList = [];
 
-  for (var chapEl in chapElList) {
+  for (var chapElEnt in chapElList.asMap().entries) {
     // Element? aEl = chapEl.querySelector("a");
+    final chapElKey = chapElEnt.key;
+    final chapEl = chapElEnt.value;
 
     String chapUrl = '${chapEl.attributes['href']}';
     String chapName = chapEl.attributes['title'] ?? "";
@@ -326,7 +328,7 @@ Future<ScrapperInfoReturnObj> getLatestInfoPageDataHelperFn(
     // String? releaseDateTxt = chapEl
     //     .querySelector('time[q\\:key="ST_1"]')
     //     ?.attributes["data-time"];
-    int chapSortNum = chapSortNumMut;
+    int chapSortNum = chapElList.length - chapElKey;
     chapSortNumMut--;
     // DateTime? releaseDate;
 

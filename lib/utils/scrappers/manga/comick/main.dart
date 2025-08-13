@@ -43,7 +43,9 @@ class CN_Class implements Scrapper {
 
   @override
   Future<List<Scrapper_basic_obj>> getLatest() async {
-    var res = await http.get(Uri.parse("https://mangapark.io/latest/2"));
+    var res = await http
+        .get(Uri.parse("https://mangapark.io/latest/2"))
+        .timeout(const Duration(seconds: 6));
 
     print(res.statusCode);
 
@@ -88,7 +90,7 @@ class CN_Class implements Scrapper {
       },
     );
     print("uuuuuuuuuuuuuuuuuuuuuu $uri");
-    var res = await http.get(uri);
+    var res = await http.get(uri).timeout(const Duration(seconds: 6));
 
     print(res.statusCode);
 
@@ -220,9 +222,9 @@ class CN_Class implements Scrapper {
         return dbImgList;
       }
 
-      var res = await http.get(
-        Uri.parse("https://api.comick.fun/chapter/$hid?tachiyomi=true"),
-      );
+      var res = await http
+          .get(Uri.parse("https://api.comick.fun/chapter/$hid?tachiyomi=true"))
+          .timeout(const Duration(seconds: 6));
 
       print(res.statusCode);
 
@@ -300,7 +302,7 @@ Future<ScrapperInfoReturnObj> getLatestInfoPageDataHelperFn(
     "https://api.comick.fun/comic/$slug?tachiyomi=true",
   );
   // final infoUri = Uri.parse("https://api.comick.fun/comic/apZ8Lura/chapters?lang=all&tachiyomi=true&page=1");
-  var res = await http.get(infoUri);
+  var res = await http.get(infoUri).timeout(const Duration(seconds: 6));
 
   print(res.statusCode);
 
@@ -368,15 +370,16 @@ Future<ScrapperInfoReturnObj> getLatestInfoPageDataHelperFn(
 
   List<ChapterObj> chapObjList = [];
   List<ChapterObj> latestChapObjList = [];
-  var count = 10000;
   List<String> chapNumList = [];
+
+  int sortNum = 0;
 
   while (chapPage > 0) {
     print("--------------- $chapPage");
     final chapUri = Uri.parse(
       "https://api.comick.fun/comic/${hid}/chapters?lang=en&tachiyomi=true&page=${chapPage}",
     );
-    var chapRes = await http.get(chapUri);
+    var chapRes = await http.get(chapUri).timeout(const Duration(seconds: 6));
     if (chapRes.statusCode >= 300) {
       throw Exception("comick http error code : ${res.statusCode}");
     }
@@ -395,7 +398,6 @@ Future<ScrapperInfoReturnObj> getLatestInfoPageDataHelperFn(
     // chapList.sort((a,b) => b?["group_name"]?[0]?.toString().trim().toLowerCase() == "official" ? 1 : -1);
 
     // print(chapList.length);
-
     for (var jsonChapObj in chapList) {
       String? chapNum = jsonChapObj?["chap"];
 
@@ -404,7 +406,6 @@ Future<ScrapperInfoReturnObj> getLatestInfoPageDataHelperFn(
       } else {
         chapNumList.add(chapNum ?? "");
       }
-      count--;
       String hid = jsonChapObj["hid"];
       print("-----------hid---- $hid");
       String title = "${chapNum ?? ""} ${jsonChapObj?["title"] ?? "NO TITLE"}";
@@ -414,12 +415,13 @@ Future<ScrapperInfoReturnObj> getLatestInfoPageDataHelperFn(
       String? releaseDate =
           jsonChapObj?["publish_at"] ?? jsonChapObj?["created_at"];
       print("----------releaseDate----- $releaseDate");
-      int? chapSortNum = int.tryParse(chapNum ?? "a");
+      // int? chapSortNum = int.tryParse(chapNum ?? "a");
       var chapObj = ChapterObj(
         chapUrl: hid,
         chapName: title,
         chapId: hid,
-        chapSortNum: chapSortNum ?? count,
+        chapSortNum: sortNum,
+        // chapSortNum: chapSortNum ?? count,
         NCId: url,
         isDownloaded: false,
         progress: 0,
@@ -434,6 +436,7 @@ Future<ScrapperInfoReturnObj> getLatestInfoPageDataHelperFn(
       }
 
       chapObjList.add(chapObj);
+      sortNum++;
     }
 
     db.insertChapterList(chapObjList);
