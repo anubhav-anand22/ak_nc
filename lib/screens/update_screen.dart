@@ -44,59 +44,80 @@ class IsolateInitData {
 }
 
 class _UpdateScreenState extends State<UpdateScreen> {
-  final logger = PersistentLogger();
   ValueNotifier<List<UpdateNcObj>> updateObjList = ValueNotifier([]);
   ValueNotifier<UpdateProgress> updateProgress = ValueNotifier(
     UpdateProgress(1, 0),
   );
-
+  bool isLoading = false;
 
   Future<void> updateHandler() async {
-    await requestNotificationPermission();
-    final receivePort = ReceivePort();
-    final completer = Completer<String>();
-
-    receivePort.listen((message) {
-
-      if (message is Map) {
-        final msg = message["msg"];
-
-        if (msg == "NEW_CHAPS") {
-          final UpdateNcObj? data = message["data"];
-          if (data != null) {
-            Iterable<UpdateNcObj> filteredList = updateObjList.value.where(
-              (e) => e.NCId != data.NCId,
-            );
-            updateObjList.value = [data, ...filteredList];
-          }
-        } else if (msg == "END") {
-          completer.complete(msg);
-          receivePort.close();
-        } else if (msg == "LOG") {
-        } else if (msg == "PROGRESS") {
-          UpdateProgress p = message["data"];
-          try {
-            showProgressNotification(p.progress, p.total);
-          } catch (e) {
-            logger.error("Update screen", e);
-          }
-        }
-      } else if (message == "END") {
-        completer.complete(message);
-        receivePort.close();
-      }
-    });
-
-    final RootIsolateToken? rootIsolateToken = RootIsolateToken.instance;
-    if (rootIsolateToken != null) {
-      await Isolate.spawn(
-        bgUpdateHandler,
-        IsolateInitData(receivePort.sendPort, rootIsolateToken, updateProgress),
-      );
+    PersistentLogger? logger;
+    try {
+      logger = await PersistentLogger.create(debugMode: true);
+    } catch (e) {
+      print(e);
     }
+    try {
+      if (isLoading) return;
+      isLoading = true;
+      await requestNotificationPermission();
+      final receivePort = ReceivePort();
+      final completer = Completer<String>();
 
-    // Listen for messages from the isolate
-    await completer.future;
+      showProgressNotification(progress: 0, max: 1, indeterminate: true);
+      
+
+      receivePort.listen((message) {
+        if (message is Map) {
+          final msg = message["msg"];
+
+          if (msg == "NEW_CHAPS") {
+            final UpdateNcObj? data = message["data"];
+            if (data != null) {
+              Iterable<UpdateNcObj> filteredList = updateObjList.value.where(
+                (e) => e.NCId != data.NCId,
+              );
+              updateObjList.value = [data, ...filteredList];
+            }
+          } else if (msg == "END") {
+            completer.complete(msg);
+            receivePort.close();
+          } else if (msg == "LOG") {
+          } else if (msg == "PROGRESS") {
+            UpdateProgress p = message["data"];
+            try {
+              showProgressNotification(progress: p.progress, max: p.total);
+            } catch (e) {
+              print(e);
+              logger?.error("Update screen", e);
+            }
+          }
+        } else if (message == "END") {
+          completer.complete(message);
+          receivePort.close();
+        }
+      });
+
+      final RootIsolateToken? rootIsolateToken = RootIsolateToken.instance;
+      if (rootIsolateToken != null) {
+        await Isolate.spawn(
+          bgUpdateHandler,
+          IsolateInitData(
+            receivePort.sendPort,
+            rootIsolateToken,
+            updateProgress,
+          ),
+        );
+      }
+
+      // Listen for messages from the isolate
+      await completer.future;
+    } catch (e) {
+      print(e);
+      logger?.error('Update error $e');
+    } finally {
+      isLoading = false;
+    }
   }
 
   void loadInitData() async {
@@ -120,6 +141,10 @@ class _UpdateScreenState extends State<UpdateScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // final usableHeight =
+    //     MediaQuery.of(context).size.height -
+    //     MediaQuery.of(context).padding.top -
+    //     MediaQuery.of(context).padding.bottom;
     return Scaffold(
       appBar: AppBar(
         title: Text("Update"),
@@ -132,6 +157,32 @@ class _UpdateScreenState extends State<UpdateScreen> {
         child: ValueListenableBuilder(
           valueListenable: updateObjList,
           builder: (context, updateObjList, _) {
+            if (updateObjList.isEmpty) {
+              return Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  spacing: 12,
+                  children: [
+                    Text(
+                      "૮(˶ㅠ︿ㅠ)ა",
+                      style: TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    Text("No updates yet"),
+                    ElevatedButton(
+                      onPressed: updateHandler,
+                      child: Text("Refresh"),
+                    ),
+                    //                     Text('''
+
+                    // ''', textAlign: TextAlign.center),
+                  ],
+                ),
+              );
+            }
             return ListView(
               padding: EdgeInsets.all(10),
               children: [
@@ -214,7 +265,9 @@ void bgUpdateHandler(IsolateInitData isolateData) async {
   BackgroundIsolateBinaryMessenger.ensureInitialized(isolateData.token);
   DateTime currentTime = DateTime.now();
 
-  List<NCObj> ncObjList = await DatabaseProvider.appDatabase.getNCList(isOnlyFav: true);
+  List<NCObj> ncObjList = await DatabaseProvider.appDatabase.getNCList(
+    isOnlyFav: true,
+  );
   final updateProgress = isolateData.updateProgress;
   updateProgress.value = UpdateProgress(ncObjList.length, 0);
 
@@ -353,7 +406,11 @@ void bgUpdateHandler(IsolateInitData isolateData) async {
   sendPort.send({"msg": "END"});
 }
 
-Future<void> showProgressNotification(int progress, int max) async {
+Future<void> showProgressNotification({
+  required int progress,
+  required int max,
+  bool? indeterminate,
+}) async {
   final androidDetails = AndroidNotificationDetails(
     'progress_channel_id',
     'Progress Notifications',
@@ -365,7 +422,7 @@ Future<void> showProgressNotification(int progress, int max) async {
     showProgress: true,
     maxProgress: max,
     progress: progress,
-    indeterminate: false,
+    indeterminate: indeterminate ?? false,
     icon: 'refresh',
   );
 
