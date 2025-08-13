@@ -135,11 +135,11 @@ class _BottomTabNavigationState extends State<BottomTabNavigation> {
       ExploreScreen(),
       SettingScreen(),
     ];
-    try {
-      PersistentLogger().init(debugMode: kDebugMode);
-    } catch (e) {
-      print(e);
-    }
+    // try {
+    //   PersistentLogger().init(debugMode: kDebugMode);
+    // } catch (e) {
+    //   print(e);
+    // }
     try {
       checkIfFirstInit();
     } catch (e) {
