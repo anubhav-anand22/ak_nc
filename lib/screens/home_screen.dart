@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:ak_nc/components/NCMainItem.dart';
 import 'package:ak_nc/db/db.dart';
 import 'package:ak_nc/main.dart';
+import 'package:ak_nc/screens/explore_screen.dart';
 import 'package:ak_nc/theme/app_theme_extension.dart';
 import 'package:ak_nc/utils/enum/MainNCTypes.dart';
 import 'package:ak_nc/utils/models/nc_sort_and_filter.dart';
@@ -409,6 +410,38 @@ class _HomeScreenState extends State<HomeScreen> with RouteAware {
         child: ValueListenableBuilder(
           valueListenable: ncList,
           builder: (context, ncList, _) {
+            if (ncList.isEmpty) {
+              return Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  spacing: 12,
+                  children: [
+                    Text(
+                      "૮(˶ㅠ︿ㅠ)ა",
+                      style: TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    Text("Library is empty"),
+                    ElevatedButton(
+                      onPressed: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => ExploreScreen()),
+                        );
+                      },
+                      child: Text("Explore"),
+                    ),
+                    //                     Text('''
+
+                    // ''', textAlign: TextAlign.center),
+                  ],
+                ),
+              );
+            }
+
             return Padding(
               padding: const EdgeInsets.all(8.0),
               child: AlignedGridView.count(
