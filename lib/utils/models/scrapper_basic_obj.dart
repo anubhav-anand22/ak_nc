@@ -6,6 +6,7 @@ class Scrapper_basic_obj {
   final String link;
   final MainNCTypes scrapperNCType;
   final String scrapperId;
+  final bool? isRedirect;
 
   Scrapper_basic_obj({
     required this.name,
@@ -13,5 +14,6 @@ class Scrapper_basic_obj {
     required this.link,
     required this.scrapperNCType,
     required this.scrapperId,
+    this.isRedirect,
   });
 }
