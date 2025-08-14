@@ -161,7 +161,7 @@ class CN_Class implements Scrapper {
   @override
   Future<(String?, List<String>?)> getNovelParas(String url) async {
     var (String? dbHeaderTitle, List<String>? dbParaList) =
-        await DatabaseProvider.tmpDatabase.getNovelParaList(url);
+        await DatabaseProvider.appDatabase.getNovelParaList(url);
 
     // print(dbParaList != null && dbParaList.isNotEmpty);
     // print(dbParaList);
@@ -207,7 +207,7 @@ class CN_Class implements Scrapper {
       }
     }
 
-    await DatabaseProvider.tmpDatabase.setNovelParaList(
+    await DatabaseProvider.appDatabase.setNovelParaList(
       url,
       paraList,
       headerTitle,

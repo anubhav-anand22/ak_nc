@@ -208,7 +208,7 @@ class CN_Class implements Scrapper {
   @override
   Future<List<String>?> getImageUrls(String hid) async {
     try {
-      List<String>? dbImgList = await DatabaseProvider.tmpDatabase.getImgList(
+      List<String>? dbImgList = await DatabaseProvider.appDatabase.getImgList(
         hid,
       );
 
@@ -271,7 +271,7 @@ class CN_Class implements Scrapper {
       //   }
       // }
 
-      await DatabaseProvider.tmpDatabase.setImgList(hid, imgList);
+      await DatabaseProvider.appDatabase.setImgList(hid, imgList);
 
       return imgList;
     } catch (e) {
