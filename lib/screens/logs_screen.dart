@@ -76,13 +76,15 @@ class _LogScreenState extends State<LogScreen> {
           return ListView(
             children: [
               ...List.generate(logListS.length, (index) {
-                List<String> log = logListS[index].split("<SPL>");
+                List<String> log = logListS[index].split("<SPL>").map((e) => e.trim()).toList();
+                // print(log);
+                // return Text("OK");
                 return ListTile(
                   title: Text(
-                    log[0],
+                    log.elementAtOrNull(0) ?? "<NO TITLE>",
                     style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
                   ),
-                  subtitle: Text(log[1], style: TextStyle(fontSize: 14)),
+                  subtitle: Text(log.elementAtOrNull(1) ?? "<NO SUB_TITLE>", style: TextStyle(fontSize: 14)),
                 );
               }),
             ],
