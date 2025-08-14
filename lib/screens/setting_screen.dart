@@ -14,6 +14,7 @@ import 'package:ak_nc/utils/helperFn/showConfirmationDialog.dart';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class SettingScreen extends StatefulWidget {
@@ -23,7 +24,9 @@ class SettingScreen extends StatefulWidget {
 
 class _SettingScreenState extends State<SettingScreen> {
   // final logger = PersistentLogger();
+
   PersistentLogger? logger;
+  bool askForUpdateDownloadAtStartup = false;
 
   Future<void> clearCache(BuildContext context) async {
     bool? result = await showConfirmationDialog(context: context);
@@ -47,6 +50,17 @@ class _SettingScreenState extends State<SettingScreen> {
     PersistentLogger.create(debugMode: true).then((l) {
       logger = l;
     });
+    SharedPreferences.getInstance().then((prefs) {
+      bool? ask = prefs.getBool("ASK_FOR_UPDATE_AGAIN");
+      if (ask == null) {
+        prefs.setBool("ASK_FOR_UPDATE_AGAIN", true);
+        ask = true;
+      }
+      setState(() {
+        askForUpdateDownloadAtStartup = ask!;
+      });
+    });
+
     super.initState();
   }
 
@@ -77,6 +91,22 @@ class _SettingScreenState extends State<SettingScreen> {
                 ctx: context,
                 checkForUserNoAskPreference: false,
               ),
+            ),
+            SettingBtnTile(
+              appColors: appColors,
+              txt: "Check for update at startup",
+              iconData: askForUpdateDownloadAtStartup
+                  ? Icons.check
+                  : Icons.close,
+              onClick: () {
+                bool val = !askForUpdateDownloadAtStartup;
+                setState(() {
+                  askForUpdateDownloadAtStartup = val;
+                });
+                SharedPreferences.getInstance().then((prefs) {
+                  prefs.setBool("ASK_FOR_UPDATE_AGAIN", val);
+                });
+              },
             ),
             SettingBtnTile(
               appColors: appColors,
