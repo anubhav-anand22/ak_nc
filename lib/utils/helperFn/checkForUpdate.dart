@@ -1,10 +1,15 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:ak_nc/screens/update_screen.dart';
+import 'package:ak_nc/utils/helperFn/requestNotificationPermission.dart';
+import 'package:ak_nc/utils/helperFn/requestStoragePermission.dart';
 import 'package:ak_nc/utils/helperFn/showConfirmationDialog.dart';
 import 'package:android_intent_plus/android_intent.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
@@ -14,11 +19,16 @@ import 'package:shared_preferences/shared_preferences.dart';
 void checkForUpdate({
   required BuildContext ctx,
   checkForUserNoAskPreference = true,
+  showAdditionalBtnOnDownloadPopUp = false
 }) async {
   final SharedPreferences prefs = await SharedPreferences.getInstance();
 
+  print("checking for update");
+
   if (checkForUserNoAskPreference) {
     bool? a = prefs.getBool("ASK_FOR_UPDATE_AGAIN");
+    print("a: $a");
+    print("a: ${a == false}");
     if (a == false) {
       return;
     }
@@ -27,14 +37,26 @@ void checkForUpdate({
   final (String? newAppVersion, String? apkUrl) =
       await getNewAppVersionAndUrl();
 
+  print("app v: $newAppVersion");
+  print("app url: $apkUrl");
+
   if (newAppVersion == null || apkUrl == null) return;
 
   final info = await PackageInfo.fromPlatform();
+
+  print("info $info");
+
   final currentAppVersion = info.version;
+
+  print("current version $currentAppVersion");
 
   final compared = compareVersions(currentAppVersion, newAppVersion);
 
+  print("compare $compared");
+
   if (compared != -1) return;
+
+  print("showing dialog");
 
   final download = await showConfirmationDialog(
     context: ctx,
@@ -42,8 +64,10 @@ void checkForUpdate({
     subTitle:
         "New version is avalable. Do you want to download the version $newAppVersion?",
     confirmBtnTxt: "Download",
-    additionalBtnTxt: "Don't ask again",
+    additionalBtnTxt: showAdditionalBtnOnDownloadPopUp ? "Don't ask again" : null,
   );
+
+  print("dialog result $download");
 
   if (download == null) {
     prefs.setBool("ASK_FOR_UPDATE_AGAIN", false);
@@ -52,33 +76,47 @@ void checkForUpdate({
 
   if (download == false) return;
 
-  if (await Permission.manageExternalStorage.isGranted) {
-  } else {
-    final result = await Permission.manageExternalStorage.request();
-    if (result.isGranted) {
-    } else if (result.isPermanentlyDenied) {
-      await openAppSettings(); // User must enable manually
-    } else {
-      return;
-    }
-  }
-
-  // final status = await Permission.storage.request();
-
-  // if (!status.isGranted) {
-  //   if (status.isPermanentlyDenied) {
-  //     await openAppSettings();
+  // if (await Permission.manageExternalStorage.isGranted) {
+  // } else {
+  //   final result = await Permission.manageExternalStorage.request();
+  //   if (result.isGranted) {
+  //   } else if (result.isPermanentlyDenied) {
+  //     await openAppSettings(); // User must enable manually
   //   } else {
-  //     debugPrint("Storage permission denied");
   //     return;
   //   }
   // }
 
-  final response = await http.get(Uri.parse(apkUrl));
-  if (response.statusCode != 200) {
-    debugPrint("Failed to download APK");
-    return;
-  }
+  await requestStoragePermission();
+
+  await requestNotificationPermission();
+  await showProgressNotification(max: 1, progress: 0, indeterminate: true);
+
+  final dio = Dio();
+  final response = await dio.get<Uint8List>(
+    apkUrl,
+    options: Options(
+      responseType: ResponseType.bytes, // important for getting bodyBytes
+    ),
+    onReceiveProgress: (received, total) async {
+      if (total != -1) {
+        double progress = (received / total) * 100;
+        print("Progress: ${progress.toStringAsFixed(2)}%");
+        await showProgressNotification(
+          max: total,
+          progress: received,
+          indeterminate: false,
+        );
+      }
+    },
+  );
+  await flutterLocalNotificationsPlugin.cancel(2);
+
+  // final response = await http.get(Uri.parse(apkUrl));
+  // if (response.statusCode != 200) {
+  //   debugPrint("Failed to download APK");
+  //   return;
+  // }
 
   // Get Downloads directory
   final dir = await getExternalStorageDirectory();
@@ -87,7 +125,7 @@ void checkForUpdate({
 
   await deleteAllApkFiles(dir);
 
-  await file.writeAsBytes(response.bodyBytes);
+  await file.writeAsBytes(response.data!);
   debugPrint("APK saved to $filePath");
 
   final shouldInstall = await showConfirmationDialog(
@@ -172,8 +210,18 @@ Future<void> installApk(String filePath, MethodChannel platform) async {
 }
 
 int compareVersions(String v1, String v2) {
-  List<int> parts1 = v1.split("+").first.split('.').map(int.parse).toList();
-  List<int> parts2 = v2.split("+").first.split('.').map(int.parse).toList();
+  List<int> parts1 = v1
+      .split(RegExp(r'\+|\-'))
+      .first
+      .split('.')
+      .map(int.parse)
+      .toList();
+  List<int> parts2 = v2
+      .split(RegExp(r'\+|\-'))
+      .first
+      .split('.')
+      .map(int.parse)
+      .toList();
 
   int maxLength = [
     parts1.length,
@@ -219,4 +267,34 @@ Future<(String?, String?)> getNewAppVersionAndUrl() async {
   if (apkUrl == null) return (null, null);
 
   return (newAppVersion, apkUrl);
+}
+
+Future<void> showProgressNotification({
+  required int progress,
+  required int max,
+  indeterminate = false,
+}) async {
+  final androidDetails = AndroidNotificationDetails(
+    'Download_new_apk_version',
+    'Download new apk version',
+    channelDescription: 'Download_new_apk_version',
+    channelShowBadge: false,
+    importance: Importance.high,
+    priority: Priority.high,
+    onlyAlertOnce: true,
+    showProgress: true,
+    maxProgress: max,
+    progress: progress,
+    indeterminate: indeterminate,
+    icon: 'ic_launcher',
+  );
+
+  final notificationDetails = NotificationDetails(android: androidDetails);
+
+  await flutterLocalNotificationsPlugin.show(
+    2, // ID
+    'Downloading new apk ${((progress / max) * 100).toInt()}%',
+    '${((progress / max) * 100).toInt()}%',
+    notificationDetails,
+  );
 }
