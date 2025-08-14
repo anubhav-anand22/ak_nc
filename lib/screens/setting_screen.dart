@@ -1,13 +1,20 @@
+import 'dart:io';
+import 'dart:math';
+
 import 'package:ak_nc/db/db.dart';
 import 'package:ak_nc/screens/logs_screen.dart';
 import 'package:ak_nc/theme/app_colors.dart';
 import 'package:ak_nc/theme/app_theme_extension.dart';
 import 'package:ak_nc/utils/helperClass/PersistentLogger.dart';
+import 'package:ak_nc/utils/helperFn/checkForUpdate.dart';
 import 'package:ak_nc/utils/helperFn/exportData.dart';
 import 'package:ak_nc/utils/helperFn/importData.dart';
+import 'package:ak_nc/utils/helperFn/shareQrDialog.dart';
 import 'package:ak_nc/utils/helperFn/showConfirmationDialog.dart';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:qr_flutter/qr_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class SettingScreen extends StatefulWidget {
   @override
@@ -21,17 +28,20 @@ class _SettingScreenState extends State<SettingScreen> {
   Future<void> clearCache(BuildContext context) async {
     bool? result = await showConfirmationDialog(context: context);
     if (result == true) {
-      await DatabaseProvider.tmpDatabase.clearDb();
+      // await DatabaseProvider.tmpDatabase.clearCache();
       await DatabaseProvider.appDatabase.clearCache();
       final tempDir = await getTemporaryDirectory();
       if (tempDir.existsSync()) {
         tempDir.deleteSync(recursive: true);
         logger?.info("✅ Cache cleared.");
       }
+      // final baseDir = await getApplicationDocumentsDirectory();
+      // final tmpImgDirPath = '${baseDir.path}/tmpImgFolder';
+      // final tmpImgDir = Directory(tmpImgDirPath);
+      // await tmpImgDir.delete(recursive: true);
     }
   }
 
-  @override
   @override
   void initState() {
     PersistentLogger.create(debugMode: true).then((l) {
@@ -46,7 +56,7 @@ class _SettingScreenState extends State<SettingScreen> {
     return Scaffold(
       appBar: AppBar(title: Text('Setting')),
       body: Center(
-        child: Column(
+        child: ListView(
           children: [
             SettingBtnTile(
               appColors: appColors,
@@ -59,7 +69,21 @@ class _SettingScreenState extends State<SettingScreen> {
                 );
               },
             ),
-
+            SettingBtnTile(
+              appColors: appColors,
+              txt: "Check for update",
+              iconData: Icons.system_update,
+              onClick: () => checkForUpdate(
+                ctx: context,
+                checkForUserNoAskPreference: false,
+              ),
+            ),
+            SettingBtnTile(
+              appColors: appColors,
+              txt: "Share",
+              iconData: Icons.share,
+              onClick: () => shareQrDialog(appColors, context),
+            ),
             SettingBtnTile(
               appColors: appColors,
               txt: "Export",
@@ -107,31 +131,31 @@ class _SettingScreenState extends State<SettingScreen> {
                 );
                 if (result == true) {
                   await DatabaseProvider.appDatabase.clearDb();
-                  await DatabaseProvider.tmpDatabase.clearDb();
+                  // await DatabaseProvider.tmpDatabase.clearDb();
                 }
               },
               isDanger: true,
             ),
-            // Text('This is the Setting Screen'),
-            // GestureDetector(
-            //   onTap: () {
-            //     exportData();
-            //   },
-            //   child: Padding(
-            //     padding: const EdgeInsets.all(8.0),
-            //     child: Text('Export'),
-            //   ),
-            // ),
-            // SizedBox(height: 100),
-            // GestureDetector(
-            //   onTap: () {
-            //     importData();
-            //   },
-            //   child: Padding(
-            //     padding: const EdgeInsets.all(8.0),
-            //     child: Text('Import'),
-            //   ),
-            // ),
+            Padding(
+              padding: const EdgeInsets.only(top: 20),
+              child: TextButton(
+                onPressed: () async {
+                  await launchUrl(
+                    Uri.parse("https://github.com/anubhav-anand22"),
+                    mode: LaunchMode.externalApplication,
+                  );
+                },
+                child: Text(
+                  "Developed by Anubhav Anand\nhttps://github.com/anubhav-anand22",
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 8,
+                    fontFamily: "monospace",
+                    color: appColors.txt,
+                  ),
+                ),
+              ),
+            ),
           ],
         ),
       ),
@@ -139,13 +163,12 @@ class _SettingScreenState extends State<SettingScreen> {
   }
 }
 
-class SettingBtnTile extends StatelessWidget {
+class SettingBtnTile extends StatefulWidget {
   final String txt;
   final AppColors appColors;
   final String? btnTxt;
   final IconData? iconData;
   final Function()? onClick;
-  final Function()? onDoubleClick;
   final Function()? onLongPress;
   final bool? isDanger;
   const SettingBtnTile({
@@ -155,35 +178,102 @@ class SettingBtnTile extends StatelessWidget {
     this.btnTxt,
     this.iconData,
     this.onClick,
-    this.onDoubleClick,
     this.onLongPress,
     this.isDanger,
   });
 
   @override
+  State<SettingBtnTile> createState() => _SettingBtnTileState();
+}
+
+class _SettingBtnTileState extends State<SettingBtnTile> {
+  bool isLoading = false;
+
+  void fH(dynamic Function()? cb) async {
+    try {
+      if (isLoading) return;
+      setState(() {
+        isLoading = true;
+      });
+      if (cb != null) await cb();
+    } catch (e) {
+      print(e);
+    } finally {
+      setState(() {
+        isLoading = false;
+      });
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     return ListTile(
-      title: Text(txt),
-      trailing: GestureDetector(
-        onTap: onClick,
-        onDoubleTap: onDoubleClick,
-        onLongPress: onLongPress,
-        child: Container(
-          padding: EdgeInsets.all(8),
-          width: 50,
-          decoration: BoxDecoration(
-            color: isDanger == true
-                ? appColors.danger
-                : appColors.primary, // background color
-            borderRadius: BorderRadius.circular(8), // rounded corners
-          ),
-          child: btnTxt == null
-              ? iconData == null
-                    ? null
-                    : Icon(iconData, color: appColors.primaryTxt)
-              : Text("", style: TextStyle(color: appColors.primaryTxt)),
+      title: Text(widget.txt),
+      trailing: ElevatedButton(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: widget.isDanger == true
+              ? widget.appColors.danger
+              : widget.appColors.primary,
         ),
+        onPressed: () => fH(widget.onClick),
+        onLongPress: () => fH(widget.onLongPress),
+        child: isLoading
+            ? SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(
+                  color: widget.appColors.primaryTxt,
+                ),
+              )
+            : widget.btnTxt == null
+            ? widget.iconData == null
+                  ? null
+                  : Icon(widget.iconData, color: widget.appColors.primaryTxt)
+            : Text(
+                widget.btnTxt!,
+                style: TextStyle(color: widget.appColors.primaryTxt),
+              ),
       ),
+      // trailing: ElevatedButton(
+      //   onPressed: () => fH(widget.onClick),
+      //   child: widget.btnTxt == null
+      //       ? widget.iconData == null
+      //             ? null
+      //             : Icon(widget.iconData, color: widget.appColors.primaryTxt)
+      //       : Text(
+      //           widget.btnTxt ?? "",
+      //           style: TextStyle(color: widget.appColors.primaryTxt),
+      //         ),
+      // ),
+      // trailing: InkWell(
+      //   onTap: () => fH(widget.onClick),
+      //   onDoubleTap: () => fH(widget.onDoubleClick),
+      //   onLongPress: () => fH(widget.onLongPress),
+      //   // child: Opacity(
+      //   //   opacity: isLoading ? 0.5 : 1,
+      //   //   child: Container(
+      //   //     padding: EdgeInsets.all(8),
+      //   //     width: 50,
+      //   //     decoration: BoxDecoration(
+      //   //       color: widget.isDanger == true
+      //   //           ? widget.appColors.danger
+      //   //           : widget.appColors.primary, // background color
+      //   //       borderRadius: BorderRadius.circular(8), // rounded corners
+      //   //     ),
+      //   //     child: widget.btnTxt == null
+      //   //         ? widget.iconData == null
+      //   //               ? null
+      //   //               : Icon(
+      //   //                   widget.iconData,
+      //   //                   color: widget.appColors.primaryTxt,
+      //   //                 )
+      //   //         : Text(
+      //   //             "",
+      //   //             style: TextStyle(color: widget.appColors.primaryTxt),
+      //   //           ),
+      //   //   ),
+      //   // ),
+      // ),
     );
   }
 }
