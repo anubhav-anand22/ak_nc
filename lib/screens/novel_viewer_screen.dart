@@ -90,6 +90,7 @@ class _NovelViewerScreenState extends State<NovelViewerScreen> {
   final FlutterTts flutterTts = FlutterTts();
   final debouncer = Debouncer(delay: Duration(milliseconds: 500));
   // final logger = PersistentLogger();
+  double fontSize = 16;
 
   late Timer _timer;
   late StreamSubscription<BatteryState> _batteryStateSubscription;
@@ -227,12 +228,14 @@ class _NovelViewerScreenState extends State<NovelViewerScreen> {
 
     flutterTts.setCompletionHandler(() {
       int len = (novelParaList.value?.length ?? 0);
-      if (shouldPlay && speechListIndex < len) {
+
+      if (shouldPlay && speechListIndex < (len - 1)) {
         setState(() {
           speechListIndex = speechListIndex + 1;
         });
         helper(speechListIndex);
       } else {
+        // shouldPlay = false;
         flutterTts.stop();
         setState(() {
           speechListIndex = -1;
@@ -251,6 +254,7 @@ class _NovelViewerScreenState extends State<NovelViewerScreen> {
     double themeColumnWidth =
         (screenWidth / themeColumnNum) -
         ((themeColumnNum - 1) * themeColumnPadding);
+    final fSize = ValueNotifier(fontSize);
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -371,6 +375,46 @@ class _NovelViewerScreenState extends State<NovelViewerScreen> {
                         ],
                       );
                     },
+                  ),
+                  SizedBox(height: 10),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      ValueListenableBuilder(
+                        valueListenable: fSize,
+                        builder: (ctx, fSizeS, _) {
+                          return Text("Font size $fSizeS");
+                        },
+                      ),
+                      Row(
+                        children: [
+                          ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: appColors.primary,
+                            ),
+                            onPressed: () => setState(() {
+                              fontSize = min(fontSize + 1, 72);
+                              fSize.value = fontSize;
+                            }),
+                            child: Icon(Icons.add, color: appColors.primaryTxt),
+                          ),
+                          SizedBox(width: 10),
+                          ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: appColors.primary,
+                            ),
+                            onPressed: () => setState(() {
+                              fontSize = max(fontSize - 1, 8);
+                              fSize.value = fontSize;
+                            }),
+                            child: Icon(
+                              Icons.remove,
+                              color: appColors.primaryTxt,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
                   SizedBox(height: 10),
                   Text("Theme"),
@@ -641,7 +685,7 @@ class _NovelViewerScreenState extends State<NovelViewerScreen> {
                                       child: Text(
                                         value[index],
                                         style: TextStyle(
-                                          fontSize: 16,
+                                          fontSize: fontSize,
                                           height: 1.5,
                                           color: txtColor,
                                         ),
