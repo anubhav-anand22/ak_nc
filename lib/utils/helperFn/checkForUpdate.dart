@@ -9,29 +9,28 @@ import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-void checkForUpdate({required BuildContext ctx}) async {
-  String url =
-      "https://api.github.com/repos/anubhav-anand22/ak_nc_release/releases";
+void checkForUpdate({
+  required BuildContext ctx,
+  checkForUserNoAskPreference = true,
+}) async {
+  final SharedPreferences prefs = await SharedPreferences.getInstance();
 
-  var response = await http.get(
-    Uri.parse(url),
-    headers: {
-      'User-Agent': 'DartApp', // GitHub API requires a user-agent
-    },
-  );
+  if (checkForUserNoAskPreference) {
+    bool? a = prefs.getBool("ASK_FOR_UPDATE_AGAIN");
+    if (a == false) {
+      return;
+    }
+  }
 
-  if (response.statusCode != 200) return;
+  final (String? newAppVersion, String? apkUrl) =
+      await getNewAppVersionAndUrl();
 
-  final body = response.body;
-
-  final data = json.decode(body);
-  final firstItem = data[0];
+  if (newAppVersion == null || apkUrl == null) return;
 
   final info = await PackageInfo.fromPlatform();
-
   final currentAppVersion = info.version;
-  final newAppVersion = firstItem["tag_name"];
 
   final compared = compareVersions(currentAppVersion, newAppVersion);
 
@@ -43,11 +42,15 @@ void checkForUpdate({required BuildContext ctx}) async {
     subTitle:
         "New version is avalable. Do you want to download the version $newAppVersion?",
     confirmBtnTxt: "Download",
+    additionalBtnTxt: "Don't ask again",
   );
 
-  String? apkUrl = firstItem["assets"][0]["browser_download_url"];
+  if (download == null) {
+    prefs.setBool("ASK_FOR_UPDATE_AGAIN", false);
+    return;
+  }
 
-  if (download == false || apkUrl == null) return;
+  if (download == false) return;
 
   if (await Permission.manageExternalStorage.isGranted) {
   } else {
@@ -71,7 +74,7 @@ void checkForUpdate({required BuildContext ctx}) async {
   //   }
   // }
 
-  response = await http.get(Uri.parse(apkUrl));
+  final response = await http.get(Uri.parse(apkUrl));
   if (response.statusCode != 200) {
     debugPrint("Failed to download APK");
     return;
@@ -83,7 +86,6 @@ void checkForUpdate({required BuildContext ctx}) async {
   final file = File(filePath);
 
   await deleteAllApkFiles(dir);
-
 
   await file.writeAsBytes(response.bodyBytes);
   debugPrint("APK saved to $filePath");
@@ -98,7 +100,6 @@ void checkForUpdate({required BuildContext ctx}) async {
 
   if (shouldInstall == false) return;
 
-
   const platform = MethodChannel('com.yourdomain.install_permission');
 
   bool canInstall = await canInstallUnknownApps(platform);
@@ -106,7 +107,6 @@ void checkForUpdate({required BuildContext ctx}) async {
   if (canInstall == false) {
     openInstallPermissionSettings();
   }
-
 
   installApk(filePath, platform);
 
@@ -117,7 +117,6 @@ void checkForUpdate({required BuildContext ctx}) async {
   //   flags: <int>[0x10000000],
   // );
   // await intent.launch();
-
 }
 
 Future<void> deleteAllApkFiles(Directory? dir) async {
@@ -191,4 +190,33 @@ int compareVersions(String v1, String v2) {
   }
 
   return 0;
+}
+
+Future<(String?, String?)> getNewAppVersionAndUrl() async {
+  String url =
+      "https://api.github.com/repos/anubhav-anand22/ak_nc_release/releases";
+
+  var response = await http.get(
+    Uri.parse(url),
+    headers: {
+      'User-Agent': 'DartApp', // GitHub API requires a user-agent
+    },
+  );
+
+  if (response.statusCode != 200) return (null, null);
+
+  final body = response.body;
+
+  final data = json.decode(body);
+  final firstItem = data[0];
+
+  String? newAppVersion = firstItem["tag_name"] is String
+      ? firstItem["tag_name"]
+      : null;
+
+  String? apkUrl = firstItem["assets"][0]["browser_download_url"];
+
+  if (apkUrl == null) return (null, null);
+
+  return (newAppVersion, apkUrl);
 }
