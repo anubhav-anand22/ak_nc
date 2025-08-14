@@ -2,8 +2,11 @@ import 'package:ak_nc/components/FavBtn.dart';
 import 'package:ak_nc/db/db.dart';
 import 'package:ak_nc/screens/manga_viewer_screen.dart';
 import 'package:ak_nc/screens/novel_viewer_screen.dart';
+import 'package:ak_nc/theme/app_colors.dart';
 import 'package:ak_nc/theme/app_theme_extension.dart';
 import 'package:ak_nc/utils/enum/MainNCTypes.dart';
+import 'package:ak_nc/utils/helperClass/DownloadAndDeleteComic.dart';
+import 'package:ak_nc/utils/helperClass/DownloadAndDeleteNovel.dart';
 import 'package:ak_nc/utils/helperClass/ExpandableText.dart';
 import 'package:ak_nc/utils/helperFn/showTxtInpDialog.dart';
 import 'package:ak_nc/utils/models/chapter_obj.dart';
@@ -248,6 +251,9 @@ class _InfoScreenState extends State<InfoScreen> {
   @override
   Widget build(BuildContext context) {
     final appColors = Theme.of(context).extension<AppThemeExtension>()!.colors;
+    void deSelect () {
+      selected.value = [];
+    }
     return ValueListenableBuilder(
       valueListenable: chapObjList,
       builder: (context, chapObjListS, _) {
@@ -346,6 +352,7 @@ class _InfoScreenState extends State<InfoScreen> {
                                       await DatabaseProvider.appDatabase
                                           .markChaptersAsComplete(chapIdList);
                                       chapObjList.value = chapList;
+                                      deSelect();
                                     },
                                     icon: const Icon(Icons.done),
                                   ),
@@ -370,6 +377,7 @@ class _InfoScreenState extends State<InfoScreen> {
                                             chapIdList,
                                           );
                                       chapObjList.value = chapList;
+                                      deSelect();
                                     },
                                     icon: Icon(Icons.close),
                                   ),
@@ -652,61 +660,16 @@ class _InfoScreenState extends State<InfoScreen> {
                                     ).format(chapter.releaseDate!)
                                   : null;
 
-                              return ListTile(
-                                onLongPress: () {
-                                  toggleSelection(index, selectedS);
-                                },
-
-                                onTap: () {
-                                  if (selected.value.isEmpty) {
-                                    Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder: (_) {
-                                          return navigationBuilder(
-                                            index,
-                                            chapObjListS[0].scrapperNCType,
-                                            chapObjListS,
-                                          );
-                                        },
-                                      ),
-                                    );
-                                  } else {
-                                    toggleSelection(index, selectedS);
-                                  }
-                                },
-                                selected: selectedS.contains(index),
-                                selectedTileColor: Colors.blue.withOpacity(0.2),
-                                leading: chapter.progress > 95
-                                    ? Icon(Icons.check_circle_outline)
-                                    : null,
-                                title: Text(
-                                  '${chapter.progress > 2 ? '(${chapter.progress}%) ' : ''}${chapter.chapName}',
-                                  style: TextStyle(color: appColors.cardTxt),
-                                ),
-                                subtitle:
-                                    chapter.providerName != null ||
-                                        dateStr != null
-                                    ? Text(
-                                        '${chapter.providerName ?? ''}\n$dateStr',
-                                        style: TextStyle(
-                                          color: appColors.cardTxt,
-                                        ),
-                                        textScaler: TextScaler.linear(0.8),
-                                      )
-                                    : null,
-                                dense: true,
-                                trailing: IconButton(
-                                  onPressed: () {
-                                    Fluttertoast.showToast(
-                                      msg: "Not implemented yet!",
-                                    );
-                                  },
-                                  icon: Icon(
-                                    Icons.download,
-                                    color: appColors.cardTxt,
-                                  ),
-                                ),
+                              return ChapTileItem(
+                                toggleSelection: toggleSelection,
+                                index: index,
+                                selectedS: selectedS,
+                                selected: selected,
+                                navigationBuilder: navigationBuilder,
+                                appColors: appColors,
+                                chapObjListS: chapObjListS,
+                                chapter: chapter,
+                                dateStr: dateStr,
                               );
                             }
                           },
@@ -717,6 +680,249 @@ class _InfoScreenState extends State<InfoScreen> {
           },
         );
       },
+    );
+  }
+}
+
+class ChapTileItem extends StatefulWidget {
+  final void Function(int, List<int>) toggleSelection;
+  final int index;
+  final ValueNotifier<List<int>> selected;
+  final List<int> selectedS;
+  final Widget Function(int, MainNCTypes, List<ChapterObj>) navigationBuilder;
+  final List<ChapterObj> chapObjListS;
+  final ChapterObj chapter;
+  final String? dateStr;
+  final AppColors appColors;
+
+  const ChapTileItem({
+    super.key,
+    required this.toggleSelection,
+    required this.index,
+    required this.selected,
+    required this.selectedS,
+    required this.navigationBuilder,
+    required this.chapObjListS,
+    required this.chapter,
+    required this.dateStr,
+    required this.appColors,
+  });
+
+  @override
+  State<ChapTileItem> createState() => _ChapTileItemState();
+}
+
+class _ChapTileItemState extends State<ChapTileItem> {
+  bool isDownloaded = false;
+  bool isDownloading = false;
+  double downloadProgress = 0.0;
+
+  void downloadHandler() {
+    final dl = widget.chapter.scrapperNCType == MainNCTypes.NOVEL
+        ? DownloadAndDeleteNovel().download
+        : DownloadAndDeleteComic().download;
+    setState(() {
+      isDownloaded = false;
+      isDownloading = true;
+      downloadProgress = 0.0;
+    });
+    dl(
+      chapObj: widget.chapter,
+      onDownloadComplete: () {
+        setState(() {
+          isDownloaded = true;
+          isDownloading = false;
+          downloadProgress = 100;
+        });
+      },
+      onDownloadError: () {
+        setState(() {
+          isDownloaded = false;
+          isDownloading = false;
+          downloadProgress = 0.0;
+        });
+      },
+      onDownloadProgress: (progress) {
+        setState(() {
+          isDownloaded = false;
+          isDownloading = true;
+          downloadProgress = progress;
+        });
+      },
+    );
+    // if (widget.chapter.scrapperNCType == MainNCTypes.NOVEL) {
+    //   setState(() {
+    //     isDownloaded = false;
+    //     isDownloading = true;
+    //     downloadProgress = 0.0;
+    //   });
+    //   DownloadAndDeleteNovel().download(
+    //     chapObj: widget.chapter,
+    //     onDownloadComplete: () {
+    //       setState(() {
+    //         isDownloaded = true;
+    //         isDownloading = false;
+    //         downloadProgress = 100;
+    //       });
+    //     },
+    //     onDownloadError: () {
+    //       setState(() {
+    //         isDownloaded = false;
+    //         isDownloading = false;
+    //         downloadProgress = 0.0;
+    //       });
+    //     },
+    //     onDownloadProgress: (progress) {
+    //       setState(() {
+    //         isDownloaded = false;
+    //         isDownloading = true;
+    //         downloadProgress = progress;
+    //       });
+    //     },
+    //   );
+    // } else {
+    //   setState(() {
+    //     isDownloaded = false;
+    //     isDownloading = true;
+    //     downloadProgress = 0.0;
+    //   });
+    //   DownloadAndDeleteComic().download(
+    //     chapObj: widget.chapter,
+    //     onDownloadComplete: () {
+    //       setState(() {
+    //         isDownloaded = true;
+    //         isDownloading = false;
+    //         downloadProgress = 100;
+    //       });
+    //     },
+    //     onDownloadError: () {
+    //       setState(() {
+    //         isDownloaded = false;
+    //         isDownloading = false;
+    //         downloadProgress = 0.0;
+    //       });
+    //     },
+    //     onDownloadProgress: (progress) {
+    //       setState(() {
+    //         isDownloaded = false;
+    //         isDownloading = true;
+    //         downloadProgress = progress;
+    //       });
+    //     },
+    //   );
+    // }
+  }
+
+  void deleteDownloadHandler() {
+    setState(() {
+      isDownloaded = false;
+      isDownloading = true;
+      downloadProgress = 0;
+    });
+    final del = widget.chapter.scrapperNCType == MainNCTypes.NOVEL
+        ? DownloadAndDeleteNovel().delete
+        : DownloadAndDeleteComic().delete;
+    del(
+      chapObj: widget.chapter,
+      onDeleteDownloadComplete: () {
+        setState(() {
+          isDownloaded = false;
+          isDownloading = false;
+          downloadProgress = 0;
+        });
+      },
+      onDeleteDownloadError: () {
+        setState(() {
+          isDownloaded = true;
+          isDownloading = false;
+        });
+      },
+    );
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    setState(() {
+      isDownloaded = widget.chapter.isDownloaded;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      onLongPress: () {
+        widget.toggleSelection(widget.index, widget.selectedS);
+      },
+
+      onTap: () {
+        if (widget.selected.value.isEmpty) {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) {
+                return widget.navigationBuilder(
+                  widget.index,
+                  widget.chapObjListS[0].scrapperNCType,
+                  widget.chapObjListS,
+                );
+              },
+            ),
+          );
+        } else {
+          widget.toggleSelection(widget.index, widget.selectedS);
+        }
+      },
+      selected: widget.selectedS.contains(widget.index),
+      selectedTileColor: Colors.blue.withOpacity(0.2),
+      leading: widget.chapter.progress > 95
+          ? Icon(Icons.check_circle_outline)
+          : null,
+      title: Text(
+        '${widget.chapter.progress > 2 ? '(${widget.chapter.progress}%) ' : ''}${widget.chapter.chapName}',
+        style: TextStyle(color: widget.appColors.cardTxt),
+      ),
+      subtitle: widget.chapter.providerName != null || widget.dateStr != null
+          ? Text(
+              '${widget.chapter.providerName ?? ''}\n${widget.dateStr}',
+              style: TextStyle(color: widget.appColors.cardTxt),
+              textScaler: TextScaler.linear(0.8),
+            )
+          : null,
+      dense: true,
+      trailing: IconButton(
+        onPressed: () {
+          if (isDownloaded) {
+            deleteDownloadHandler();
+          } else {
+            downloadHandler();
+          }
+
+          // Fluttertoast.showToast(
+          //   msg: "Not implemented yet!",
+          // );
+        },
+        icon: isDownloading
+            ? downloadProgress == 0
+                  ? SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        color: widget.appColors.cardTxt,
+                      ),
+                    )
+                  : SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        value: downloadProgress / 100,
+                        color: widget.appColors.cardTxt,
+                      ),
+                    )
+            : isDownloaded
+            ? Icon(Icons.delete_forever, color: widget.appColors.cardTxt)
+            : Icon(Icons.download, color: widget.appColors.cardTxt),
+      ),
     );
   }
 }
