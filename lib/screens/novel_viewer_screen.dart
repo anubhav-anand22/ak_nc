@@ -233,10 +233,11 @@ class _NovelViewerScreenState extends State<NovelViewerScreen> {
         });
         helper(speechListIndex);
       } else {
-        shouldPlay = false;
-        isPaused.value = true;
+        flutterTts.stop();
         setState(() {
           speechListIndex = -1;
+          shouldPlay = false;
+          isPaused.value = true;
         });
       }
     });
