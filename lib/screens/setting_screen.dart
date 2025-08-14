@@ -5,6 +5,7 @@ import 'package:ak_nc/db/db.dart';
 import 'package:ak_nc/screens/logs_screen.dart';
 import 'package:ak_nc/theme/app_colors.dart';
 import 'package:ak_nc/theme/app_theme_extension.dart';
+import 'package:ak_nc/utils/const/disclaimer.dart';
 import 'package:ak_nc/utils/helperClass/PersistentLogger.dart';
 import 'package:ak_nc/utils/helperFn/checkForUpdate.dart';
 import 'package:ak_nc/utils/helperFn/exportData.dart';
@@ -72,6 +73,21 @@ class _SettingScreenState extends State<SettingScreen> {
       body: Center(
         child: ListView(
           children: [
+            Padding(
+              padding: const EdgeInsets.all(8.0),
+              child: Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(8.0),
+                  child: Text(
+                    "Disclaimer: $disclaimer",
+                    style: TextStyle(
+                      color: appColors.txt,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+              ),
+            ),
             SettingBtnTile(
               appColors: appColors,
               txt: "Open log",
