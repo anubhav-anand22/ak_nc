@@ -16,7 +16,7 @@ Future<bool?> showConfirmationDialog({
       actions: [
         additionalBtnTxt == null
             ? SizedBox.shrink()
-            : ElevatedButton(
+            : TextButton(
                 onPressed: () => Navigator.of(context).pop(null),
                 child: Text(additionalBtnTxt),
               ),
