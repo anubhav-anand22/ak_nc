@@ -1,4 +1,4 @@
-enum MainNCTypes { NOVEL, COMIC }
+enum MainNCTypes { NOVEL, COMIC, MOVIE }
 
 MainNCTypes mainNCTypeFromJson(String value) =>
     MainNCTypes.values.firstWhere((e) => e.toString().split('.').last == value);
