@@ -1,82 +1,75 @@
 import 'dart:io';
+import 'package:ak_nc/utils/helperFn/getFilteredFileName.dart';
 import 'package:dio/dio.dart';
 import 'package:path_provider/path_provider.dart';
 
 Future<String> downloadAndSaveImageWithProgress({
   required String imageUrl,
-  required String filename,
-  bool isDownload = false,
   required void Function(int received, int total) onProgress,
   required CancelToken cancelToken,
 }) async {
+  final filename = getFilteredFileName(imageUrl);
   final baseDir = await getApplicationDocumentsDirectory();
-  final tmpImgDirPath = '${baseDir.path}/tmpImgFolder';
-  final dlImgDirPath = '${baseDir.path}/downloadImgFolder';
+  final imgDirPath = '${baseDir.path}/imgFolder';
+  final imgDir = Directory(imgDirPath);
 
-  final tmpImgDir = Directory(tmpImgDirPath);
-  final dlImgDir = Directory(dlImgDirPath);
-
-  if (!(await tmpImgDir.exists())) {
-    await tmpImgDir.create(recursive: true);
-  }
-  if (!(await dlImgDir.exists())) {
-    await dlImgDir.create(recursive: true);
+  if (!(await imgDir.exists())) {
+    await imgDir.create(recursive: true);
   }
 
-  final tmpFilePath = '${tmpImgDir.path}/$filename';
-  final dlFilePath = '${dlImgDir.path}/$filename';
+  final imgFilePath = '${imgDir.path}/$filename';
 
-  final tmpFile = File(tmpFilePath);
-  final dlFile = File(dlFilePath);
+  final imgFile = File(imgFilePath);
 
-  if(await tmpFile.exists()) {
-    if(isDownload) {
-      await tmpFile.rename(dlFilePath);
-      return dlFilePath;
-    } else {
-      return tmpFilePath;
-    }
+  if (await imgFile.exists()) {
+    return imgFilePath;
   }
 
-  if(await dlFile.exists()) {
-    // if(!isDownload) {
-    //   await dlFile.rename(tmpFilePath);
-    //   return tmpFilePath;
-    // } else {
-    //   return dlFilePath;
-    // }
-    return dlFilePath;
-  }
+  // final baseDir = await getApplicationDocumentsDirectory();
+  // final tmpImgDirPath = '${baseDir.path}/tmpImgFolder';
+  // final dlImgDirPath = '${baseDir.path}/downloadImgFolder';
 
-  final filePath = isDownload ? dlFilePath : tmpFilePath;
+  // final tmpImgDir = Directory(tmpImgDirPath);
+  // final dlImgDir = Directory(dlImgDirPath);
 
-  //------------------------------------------------------
-
-  // final imgDir = Directory(
-  //   '${baseDir.path}/${isDownload ? "downloadImgFolder" : "tmpImgFolder"}',
-  // );
-
-  // // Create the tmpImg folder if it doesn't exist
-  // if (!(await imgDir.exists())) {
-  //   await imgDir.create(recursive: true);
+  // if (!(await tmpImgDir.exists())) {
+  //   await tmpImgDir.create(recursive: true);
+  // }
+  // if (!(await dlImgDir.exists())) {
+  //   await dlImgDir.create(recursive: true);
   // }
 
-  // final filePath = '${imgDir.path}/$filename';
-  // final file = File(filePath);
+  // final tmpFilePath = '${tmpImgDir.path}/$filename';
+  // final dlFilePath = '${dlImgDir.path}/$filename';
 
-  // // If already downloaded, return the path
-  // if (await file.exists()) return filePath;
+  // final tmpFile = File(tmpFilePath);
+  // final dlFile = File(dlFilePath);
+
+  // if(await tmpFile.exists()) {
+  //   if(isDownload) {
+  //     await tmpFile.rename(dlFilePath);
+  //     return dlFilePath;
+  //   } else {
+  //     return tmpFilePath;
+  //   }
+  // }
+
+  // if(await dlFile.exists()) {
+  //   return dlFilePath;
+  // }
+
+  // final filePath = isDownload ? dlFilePath : tmpFilePath;
 
   try {
     final response = await Dio().download(
       imageUrl,
-      filePath,
+      imgFilePath,
       onReceiveProgress: onProgress,
       cancelToken: cancelToken,
     );
 
     if ((response.statusCode ?? 400) < 300) {
-      return filePath;
+      return imgFilePath;
     } else {
       throw Exception("Failed to download image: ${response.statusCode}");
     }
