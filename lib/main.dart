@@ -172,7 +172,7 @@ class _BottomTabNavigationState extends State<BottomTabNavigation> {
       print(e);
     }
     try {
-      checkForUpdate(ctx: context);
+      checkForUpdate(ctx: context, showAdditionalBtnOnDownloadPopUp: true);
     } catch (e) {
       print(e);
     }
