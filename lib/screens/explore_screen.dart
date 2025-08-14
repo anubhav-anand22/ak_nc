@@ -37,6 +37,12 @@ class _ExploreScreenState extends State<ExploreScreen> {
   }
 
   void _showMainNCTypePicker(BuildContext context) async {
+    setState(() {
+      _shouldScrapperSearch = false;
+      _isSearching = false;
+      _searchQuery = "";
+    });
+    _searchController.clear();
     final selected = await showEnumPicker<MainNCTypes>(
       context: context,
       title: "Select NC type",
