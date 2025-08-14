@@ -1,7 +1,11 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:ak_nc/utils/converter/ListConverter.dart';
 import 'package:ak_nc/utils/enum/MainNCTypes.dart';
 import 'package:ak_nc/utils/enum/NCStatus.dart';
 import 'package:ak_nc/utils/helperClass/PersistentLogger.dart';
+import 'package:ak_nc/utils/helperFn/getFilteredFileName.dart';
 import 'package:ak_nc/utils/models/chapter_obj.dart';
 import 'package:ak_nc/utils/models/ncAndChapCombined.dart';
 import 'package:ak_nc/utils/models/nc_obj.dart';
@@ -81,9 +85,35 @@ class UpdateNCTable extends Table {
   Set<Column> get primaryKey => {NCId};
 }
 
+class ImgList extends Table {
+  TextColumn get chapUrl => text()();
+  TextColumn get content => text()();
+
+  @override
+  Set<Column> get primaryKey => {chapUrl};
+}
+
+class NovelParaList extends Table {
+  TextColumn get chapUrl => text()();
+  TextColumn get content => text()();
+  TextColumn get headerTitle => text()();
+
+  @override
+  Set<Column> get primaryKey => {chapUrl};
+}
+
 PersistentLogger? logger;
 
-@DriftDatabase(tables: [TodoItems, ChapTable, NCTable, UpdateNCTable])
+@DriftDatabase(
+  tables: [
+    TodoItems,
+    ChapTable,
+    NCTable,
+    UpdateNCTable,
+    ImgList,
+    NovelParaList,
+  ],
+)
 class AppDatabase extends _$AppDatabase {
   // After generating code, this class needs to define a `schemaVersion` getter
   // and a constructor telling drift where the database should be stored.
@@ -91,7 +121,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   // --------------------------------[NC START]--------------------------------------------------
 
@@ -227,78 +257,6 @@ class AppDatabase extends _$AppDatabase {
     }).toList();
 
     return ncList;
-
-    // final query = selectOnly(nCTable)
-    //   ..addColumns([
-    //     nCTable.NCId,
-    //     nCTable.NCInfoPageLink,
-    //     nCTable.thumbnail,
-    //     nCTable.title,
-    //     nCTable.description,
-    //     nCTable.scrapperId,
-    //     nCTable.author,
-    //     nCTable.tags,
-    //     nCTable.lastReadChapId,
-    //     nCTable.scrapperNCType,
-    //     nCTable.status,
-    //     nCTable.isFav,
-    //     nCTable.createdAt,
-    //     nCTable.updatedAt,
-    //     nCTable.lastReadAt,
-    //     chapTable.NCId.count(),
-    //     chapTable.NCId.count(filter: chapTable.isDownloaded.equals(true)),
-    //   ])
-    //   ..groupBy([nCTable.NCId])
-    //   ..join([
-    //     leftOuterJoin(chapTable, chapTable.NCId.equalsExp(nCTable.NCId)),
-    //   ]);
-
-    // final result = await query.get();
-
-    // final ncList = result.map((row) {
-    //   final ncData = row.readTable(nCTable);
-
-    //   final chapNum = row.read(chapTable.NCId.count()) ?? 0;
-    //   final downloadNum =
-    //       row.read(
-    //         chapTable.NCId.count(filter: chapTable.isDownloaded.equals(true)),
-    //       ) ??
-    //       0;
-
-    //   final ncObj = NCObj(
-    //     NCId: ncData.NCId,
-    //     NCInfoPageLink: ncData.NCInfoPageLink,
-    //     thumbnail: ncData.thumbnail,
-    //     title: ncData.title,
-    //     description: ncData.description,
-    //     scrapperId: ncData.scrapperId,
-    //     author: ncData.author,
-    //     tags: ncData.tags,
-    //     scrapperNCType: ncData.scrapperNCType,
-    //     status: ncData.status,
-    //     lastReadChapId: ncData.lastReadChapId,
-    //     createdAt: ncData.createdAt,
-    //     updatedAt: ncData.updatedAt,
-    //     lastReadAt: ncData.lastReadAt,
-    //     isFav: ncData.isFav,
-    //   );
-
-    //   return NCObjChapNumDownloadNum(
-    //     chapNum: chapNum,
-    //     downloadChapNum: downloadNum,
-    //     ncObj: ncObj,
-    //   );
-    // }).toList();
-
-    // return ncList;
-  }
-
-  Future<void> clearDb() async {
-    await transaction(() async {
-      await delete(chapTable).go();
-      await delete(nCTable).go();
-      await delete(updateNCTable).go();
-    });
   }
 
   Future<NCObj?> getNC(String NCId) async {
@@ -390,7 +348,11 @@ class AppDatabase extends _$AppDatabase {
   }
 
   Future<int?> getChapProgress(String chapId) async {
-    final chapObj = await (select(chapTable)..where((e) => e.chapId.equals(chapId))..limit(1)).getSingleOrNull();
+    final chapObj =
+        await (select(chapTable)
+              ..where((e) => e.chapId.equals(chapId))
+              ..limit(1))
+            .getSingleOrNull();
     return chapObj?.progress;
   }
 
@@ -647,6 +609,11 @@ class AppDatabase extends _$AppDatabase {
         .write(ChapTableCompanion(progress: Value(0)));
   }
 
+  Future<void> setChapterDownloadState(String chapId, bool isDownloaded) async {
+    await (update(chapTable)..where((chapObj) => chapObj.chapId.equals(chapId)))
+        .write(ChapTableCompanion(isDownloaded: Value(isDownloaded)));
+  }
+
   // --------------------------------[CHAP END]--------------------------------------------------
 
   // --------------------------------[UPDATE NC START]--------------------------------------------------
@@ -758,6 +725,94 @@ class AppDatabase extends _$AppDatabase {
 
   // --------------------------------[UPDATE NC END]--------------------------------------------------
 
+  // --------------------------------[GET IMG START]--------------------------------------------------
+  Future<int> setImgList(String chapUrl, List<String> urlList) async {
+    try {
+      String urlListStr = jsonEncode(urlList);
+      return into(imgList).insertOnConflictUpdate(
+        ImgListCompanion(chapUrl: Value(chapUrl), content: Value(urlListStr)),
+      );
+    } catch (e) {
+      logger?.error("DB ERROR", e);
+      return -1;
+    }
+  }
+
+  Future<List<String>?> getImgList(String chapUrl) async {
+    try {
+      final imgListObj = await (select(
+        imgList,
+      )..where((tbl) => tbl.chapUrl.equals(chapUrl))).getSingleOrNull();
+      if (imgListObj == null) {
+        return null;
+      }
+      var urlList = jsonDecode(imgListObj.content);
+      if (urlList is List && urlList.every((e) => e is String)) {
+        List<String> urlListStr = List<String>.from(urlList);
+        return urlListStr;
+      } else {
+        return null;
+      }
+    } catch (e) {
+      logger?.error("DB ERROR", e);
+      return null;
+    }
+  }
+
+  Future<void> deleteImgList(String chapUrl) async {
+    await (delete(imgList)..where((tbl) => tbl.chapUrl.equals(chapUrl))).go();
+  }
+  // --------------------------------[GET IMG END]--------------------------------------------------
+
+  // --------------------------------[GET NOVEL PARA END]--------------------------------------------------
+  Future<int> setNovelParaList(
+    String chapUrl,
+    List<String> paraList,
+    String headerTitle,
+  ) async {
+    try {
+      String paraListStr = jsonEncode(paraList);
+      return into(novelParaList).insertOnConflictUpdate(
+        NovelParaListCompanion(
+          chapUrl: Value(chapUrl),
+          content: Value(paraListStr),
+          headerTitle: Value(headerTitle),
+        ),
+      );
+    } catch (e) {
+      logger?.error("DB ERROR", e);
+      return -1;
+    }
+  }
+
+  Future<(String?, List<String>?)> getNovelParaList(String chapUrl) async {
+    try {
+      final paraListObj = await (select(
+        novelParaList,
+      )..where((tbl) => tbl.chapUrl.equals(chapUrl))).getSingleOrNull();
+      if (paraListObj == null) {
+        return (null, null);
+      }
+      var paraList = jsonDecode(paraListObj.content);
+      if (paraList is List && paraList.every((e) => e is String)) {
+        List<String> urlListStr = List<String>.from(paraList);
+        return (paraListObj.headerTitle, urlListStr);
+      } else {
+        return (null, null);
+      }
+    } catch (e) {
+      logger?.error("DB ERROR", e);
+      return (null, null);
+    }
+  }
+
+  Future<void> deleteNovelParaList(String chapUrl) async {
+    await (delete(
+      novelParaList,
+    )..where((tbl) => tbl.chapUrl.equals(chapUrl))).go();
+  }
+  // --------------------------------[GET NOVEL PARA END]--------------------------------------------------
+
   // Future<int> insertChapterList(List<ChapterObj> list) {
   //   if (list.isEmpty) {
   //     throw Exception("Chap list len is 0");
@@ -778,20 +833,147 @@ class AppDatabase extends _$AppDatabase {
 
   Future<void> clearCache() async {
     try {
+      final baseDir = await getApplicationDocumentsDirectory();
+      final imgDirPath = '${baseDir.path}/imgFolder';
+      final imgDir = Directory(imgDirPath);
+
+      //-----------------------DELETING img and imgObj if not downloaded [START] ----------------------------------------
+
+      final notDownloadedChapUrls = select(chapTable)
+        ..where((chap) => chap.isDownloaded.equals(false))
+        ..map((chap) => chap.chapUrl);
+
+      // Get matching ImgList entries
+      final imgListEntries = await (select(
+        imgList,
+      )..where((img) => img.chapUrl.isInQuery(notDownloadedChapUrls))).get();
+
+      // Collect file deletion tasks
+      final deletionTasks = <Future<void>>[];
+
+      for (var imgObj in imgListEntries) {
+        final decoded = jsonDecode(imgObj.content);
+
+        if (decoded is List && decoded.every((e) => e is String)) {
+          final urlListStr = decoded.cast<String>();
+
+          for (var imgUrl in urlListStr) {
+            final filename = getFilteredFileName(imgUrl);
+            final filePath = '${imgDir.path}/$filename';
+            final file = File(filePath);
+
+            // Delete without checking exists()
+            deletionTasks.add(file.delete().catchError((_) {}));
+          }
+        }
+      }
+
+      // Wait for all deletions in parallel
+      await Future.wait(deletionTasks);
+
+      // Delete matching ImgList rows in DB
+      await (delete(
+        imgList,
+      )..where((img) => img.chapUrl.isInQuery(notDownloadedChapUrls))).go();
+
+      //-----------------------DELETING img and imgObj if not downloaded [END] ----------------------------------------
+
+      // final list =
+      //     await (select(imgList)..where(
+      //           (img) => img.chapUrl.isInQuery(
+      //             select(chapTable)
+      //               ..where((chap) => chap.isDownloaded.equals(false))
+      //               ..map((chap) => chap.chapUrl),
+      //           ),
+      //         ))
+      //         .get();
+
+      // for (var imgObj in list) {
+      //   var urlList = jsonDecode(imgObj.content);
+      //   if (urlList is List && urlList.every((e) => e is String)) {
+      //     List<String> urlListStr = List<String>.from(urlList);
+      //     for (var imgUrl in urlListStr) {
+      //       final filename = getFilteredFileName(imgUrl);
+      //       final filePath = '${imgDir.path}/$filename';
+      //       final file = File(filePath);
+      //       if ((await file.exists())) {
+      //         await file.delete();
+      //       }
+      //     }
+      //   }
+      // }
+      // await (delete(imgList)..where(
+      //       (img) => img.chapUrl.isInQuery(
+      //         select(chapTable)
+      //           ..where((chap) => chap.isDownloaded.equals(false))
+      //           ..map((chap) => chap.chapUrl),
+      //       ),
+      //     ))
+      //     .go();
+
+      // final list = (await select(imgList)
+      //   ..where(
+      //     (e) => e.chapUrl.isInQuery(
+      //       select(chapTable)
+      //         ..where((chap) => chap.isDownloaded.equals(false))
+      //         ..map((chap) => chap.chapUrl),
+      //     ),
+      //   ));
+      // final list = (await select(imgList).get());
+      // for (var imgObj in list) {
+      //   var urlList = jsonDecode(imgObj.content);
+      //   if (urlList is List && urlList.every((e) => e is String)) {
+      //     List<String> urlListStr = List<String>.from(urlList);
+      //     for (var imgUrl in urlListStr) {
+      //       final filename = getFilteredFileName(imgUrl);
+      //       final filePath = '${imgDir.path}/$filename';
+      //       final file = File(filePath);
+      //       if ((await file.exists())) {
+      //         await file.delete();
+      //       }
+      //     }
+      //   }
+      // }
+
       await (delete(nCTable)..where((tbl) => tbl.isFav.equals(false))).go();
 
-    await transaction(() async {
-      await customStatement('''
-        DELETE FROM chap_table
-        WHERE n_c_id NOT IN (SELECT n_c_id FROM n_c_table);
+      await transaction(() async {
+        await customStatement('''
+          DELETE FROM chap_table
+          WHERE n_c_id NOT IN (SELECT n_c_id FROM n_c_table);
 
-        DELETE FROM update_n_c_table
-        WHERE n_c_id NOT IN (SELECT n_c_id FROM n_c_table);
-      ''');
-    });
+          DELETE FROM update_n_c_table
+          WHERE n_c_id NOT IN (SELECT n_c_id FROM n_c_table);
+        ''');
+        // await customStatement('''
+        //   DELETE FROM img_list
+        //   WHERE chap_url IN (
+        //     SELECT chap_url FROM chap_table
+        //     WHERE is_downloaded = 0
+        //   )
+        // ''');
+        // await delete(imgList).go();
+        await customStatement('''
+          DELETE FROM novel_para_list
+          WHERE chap_url IN (
+            SELECT chap_url FROM chap_table
+            WHERE is_downloaded = 0
+          )
+        ''');
+      });
     } catch (e) {
       print(e);
     }
+  }
+
+  Future<void> clearDb() async {
+    await transaction(() async {
+      await delete(chapTable).go();
+      await delete(nCTable).go();
+      await delete(updateNCTable).go();
+      await delete(imgList).go();
+      await delete(novelParaList).go();
+    });
   }
 
   @override
