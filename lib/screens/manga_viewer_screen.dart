@@ -7,6 +7,7 @@ import 'package:ak_nc/utils/abstract_class/Scrapper.dart';
 import 'package:ak_nc/utils/helperClass/PersistentLogger.dart';
 import 'package:ak_nc/utils/helperFn/copyToPictures.dart';
 import 'package:ak_nc/utils/helperFn/downloadAndSaveImageWithProgress.dart';
+import 'package:ak_nc/utils/helperFn/getFilteredFileName.dart';
 import 'package:ak_nc/utils/models/chapter_obj.dart';
 import 'package:ak_nc/utils/scrappers/main.dart';
 import 'package:battery_plus/battery_plus.dart';
@@ -129,7 +130,6 @@ class _MangaViewerScreenState extends State<MangaViewerScreen> {
                   cancelTokens.add(cancelToken);
                   final filePath = await downloadAndSaveImageWithProgress(
                     imageUrl: url,
-                    filename: filename,
                     onProgress: (r, t) {},
                     cancelToken: cancelToken,
                   );
@@ -451,13 +451,12 @@ class AspectRatioImage extends StatelessWidget {
   });
 
   Future<String> _loadImg(Function(double) onProgress) async {
-    final filename = url.replaceAll(RegExp(r'[^a-zA-Z0-9.]'), '');
+    // final filename = url.replaceAll(RegExp(r'[^a-zA-Z0-9.]'), '');
 
     CancelToken cancelToken = CancelToken();
     cancelTokenCb(cancelToken);
     return await downloadAndSaveImageWithProgress(
       imageUrl: url,
-      filename: filename,
       onProgress: (r, t) {
         onProgress(r / t);
       },
@@ -486,7 +485,7 @@ class AspectRatioImage extends StatelessWidget {
     final progressNotifier = ValueNotifier<double>(0);
 
     return GestureDetector(
-      onTap: () => onTap(url, url.replaceAll(RegExp(r'[^a-zA-Z0-9.]'), '')),
+      onTap: () => onTap(url, getFilteredFileName(url)),
       child: FutureBuilder<String>(
         future: _loadImg((p) => progressNotifier.value = p),
         builder: (context, snapshot) {
