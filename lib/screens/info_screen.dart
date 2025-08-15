@@ -9,14 +9,14 @@ import 'package:ak_nc/utils/helperClass/DownloadAndDeleteComic.dart';
 import 'package:ak_nc/utils/helperClass/DownloadAndDeleteNovel.dart';
 import 'package:ak_nc/utils/helperClass/ExpandableText.dart';
 import 'package:ak_nc/utils/helperFn/showTxtInpDialog.dart';
+import 'package:ak_nc/utils/models/ChapterObjWithGlobalKey.dart';
 import 'package:ak_nc/utils/models/chapter_obj.dart';
 import 'package:ak_nc/utils/models/nc_obj.dart';
 import 'package:ak_nc/utils/models/scrapper_basic_obj.dart';
 import 'package:ak_nc/utils/scrappers/main.dart';
 import 'package:flutter/material.dart';
-import 'package:fluttertoast/fluttertoast.dart';
 import 'package:intl/intl.dart';
-import 'package:flutter/widgets.dart'; // needed for PopScope and related APIs
+// needed for PopScope and related APIs
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 // import 'package:pull_to_refresh/pull_to_refresh.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -37,7 +37,8 @@ class _InfoScreenState extends State<InfoScreen> {
   bool isLoading = true;
   NCObj? ncObj;
   // List<ChapterObj> chapObjList = [];
-  ValueNotifier<List<ChapterObj>> chapObjList = ValueNotifier([]);
+  ValueNotifier<List<ChapterObjWithGlobalKey<_ChapTileItemState>>> chapObjList =
+      ValueNotifier([]);
   ValueNotifier<bool> showUpArrow = ValueNotifier(false);
   // final RefreshController _refreshController = RefreshController();
   final GlobalKey<RefreshIndicatorState> _refreshKey =
@@ -115,10 +116,19 @@ class _InfoScreenState extends State<InfoScreen> {
         list = list.reversed.toList();
       }
 
+      List<ChapterObjWithGlobalKey<_ChapTileItemState>> newList = list
+          .map(
+            (e) => ChapterObjWithGlobalKey<_ChapTileItemState>(
+              chapObj: e,
+              globalKey: GlobalKey(),
+            ),
+          )
+          .toList();
+
       setState(() {
         isLoading = false;
         ncObj = infoPageData.ncObj;
-        chapObjList.value = list;
+        chapObjList.value = newList;
         isFav.value = isfav;
       });
 
@@ -167,7 +177,7 @@ class _InfoScreenState extends State<InfoScreen> {
   void _openExternal() async {
     if (ncObj?.NCInfoPageLink == null) return;
     await launchUrl(
-      Uri.parse(ncObj!.NCInfoPageLink!),
+      Uri.parse(ncObj!.NCInfoPageLink),
       mode: LaunchMode.externalApplication,
     );
   }
@@ -218,7 +228,9 @@ class _InfoScreenState extends State<InfoScreen> {
     int index = 0;
 
     if (lastReadChapId != null) {
-      int i = chapObjList.value.indexWhere((e) => e.chapId == lastReadChapId);
+      int i = chapObjList.value.indexWhere(
+        (e) => e.chapObj.chapId == lastReadChapId,
+      );
 
       if (i != -1) {
         index = i;
@@ -232,28 +244,90 @@ class _InfoScreenState extends State<InfoScreen> {
           return navigationBuilder(
             index,
             ncObj!.scrapperNCType,
-            chapObjList.value,
+            chapObjList.value.map((e) => e.chapObj).toList(),
           );
         },
       ),
     );
   }
 
+  bool isDownloadingUsingQue = false;
+  void downloadViaQue(List<int> indexes) async {
+    try {
+      if (isDownloadingUsingQue) return;
+      setState(() => isDownloadingUsingQue = true);
+      for (var index in indexes) {
+        chapObjList.value[index].globalKey.currentState?.isDownloading = true;
+      }
+      for (var index in indexes) {
+        await chapObjList.value[index].globalKey.currentState
+            ?.downloadHandler();
+      }
+      selected.value = [];
+    } catch (e) {
+      print(e);
+    } finally {
+      setState(() => isDownloadingUsingQue = false);
+    }
+  }
+
+  bool isDeletingUsingQue = false;
+  void deleteViaQue(List<int> indexes) async {
+    try {
+      if (isDeletingUsingQue) return;
+      setState(() => isDeletingUsingQue = true);
+      for (var index in indexes) {
+        chapObjList.value[index].globalKey.currentState?.isDownloading = true;
+      }
+      for (var index in indexes) {
+        await chapObjList.value[index].globalKey.currentState
+            ?.deleteDownloadHandler();
+      }
+      selected.value = [];
+    } catch (e) {
+      print(e);
+    } finally {
+      setState(() => isDeletingUsingQue = false);
+    }
+  }
+
   void sortList(bool sortAsc) {
-    List<ChapterObj> list = [...chapObjList.value];
-    list.sort((a, b) => a.chapSortNum.compareTo(b.chapSortNum));
+    List<ChapterObjWithGlobalKey<_ChapTileItemState>> list = [
+      ...chapObjList.value,
+    ];
+    list.sort((a, b) => a.chapObj.chapSortNum.compareTo(b.chapObj.chapSortNum));
     if (sortAsc) {
       list = list.reversed.toList();
     }
     chapObjList.value = list;
   }
 
+  List<int> getIndexesForNext(int len) {
+    if (ncObj == null || ncObj?.lastReadChapId == null) return [];
+    final currentIndex = chapObjList.value.indexWhere(
+      (e) => e.chapObj.chapId == ncObj!.lastReadChapId,
+    );
+    List<int> out = [];
+    if (sortAsc) {
+      for (var i = currentIndex + 1; i < currentIndex + (len + 1); i++) {
+        out.add(i);
+      }
+    } else {
+      for (var i = currentIndex - 1; i > currentIndex - (len + 1); i--) {
+        out.add(i);
+      }
+    }
+    print(out);
+    return out;
+  }
+
   @override
   Widget build(BuildContext context) {
     final appColors = Theme.of(context).extension<AppThemeExtension>()!.colors;
-    void deSelect () {
+    void deSelect() {
       selected.value = [];
     }
+
     return ValueListenableBuilder(
       valueListenable: chapObjList,
       builder: (context, chapObjListS, _) {
@@ -283,6 +357,7 @@ class _InfoScreenState extends State<InfoScreen> {
                   );
                 },
               ),
+
               appBar: AppBar(
                 leading: selectedS.isEmpty ? BackButton() : SizedBox.shrink(),
                 title: Text(widget.simpleInitData.name),
@@ -292,8 +367,89 @@ class _InfoScreenState extends State<InfoScreen> {
                       scrollDirection: Axis.horizontal,
                       child: Row(
                         children: [
+                          PopupMenuButton(
+                            icon: isDownloadingUsingQue || isDeletingUsingQue
+                                ? Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.center,
+                                    children: [
+                                      SizedBox(
+                                        width: 18,
+                                        height: 18,
+                                        child: CircularProgressIndicator(),
+                                      ),
+                                    ],
+                                  )
+                                : Icon(Icons.download, color: appColors.txt),
+                            onSelected: (value) {
+                              if (isDeletingUsingQue || isDownloadingUsingQue)
+                                return;
+                              if (value == "DS") {
+                                downloadViaQue(selectedS);
+                              } else if (value == "DA") {
+                                downloadViaQue(
+                                  List.generate(chapObjListS.length, (i) => i),
+                                );
+                              } else if (value == "D5") {
+                                downloadViaQue(getIndexesForNext(5));
+                              } else if (value == "D10") {
+                                downloadViaQue(getIndexesForNext(10));
+                              } else if (value == "D20") {
+                                downloadViaQue(getIndexesForNext(20));
+                              } else if (value == "D50") {
+                                downloadViaQue(getIndexesForNext(50));
+                              } else if (value == "DES") {
+                                deleteViaQue(selectedS);
+                              } else if (value == "DEA") {
+                                deleteViaQue(
+                                  List.generate(chapObjListS.length, (i) => i),
+                                );
+                              }
+                            },
+                            itemBuilder: (ctx) => [
+                              PopupMenuItem(
+                                value: "DS",
+                                child: Text("Download selected"),
+                              ),
+                              PopupMenuItem(
+                                value: "DA",
+                                child: Text("Download all"),
+                              ),
+                              PopupMenuItem(
+                                value: "D5",
+                                child: Text("Download next 5"),
+                              ),
+                              PopupMenuItem(
+                                value: "D10",
+                                child: Text("Download next 10"),
+                              ),
+                              PopupMenuItem(
+                                value: "D20",
+                                child: Text("Download next 20"),
+                              ),
+                              PopupMenuItem(
+                                value: "D50",
+                                child: Text("Download next 50"),
+                              ),
+                              PopupMenuItem(
+                                value: "DES",
+                                child: Text("Delete selected"),
+                              ),
+                              PopupMenuItem(
+                                value: "DEA",
+                                child: Text("Delete all"),
+                              ),
+                            ],
+                          ),
                           ...(selectedS.isNotEmpty
                               ? [
+                                  // IconButton(
+                                  //   onPressed: () {
+                                  //     downloadViaQue(selectedS);
+                                  //   },
+                                  //   icon: const Icon(Icons.download),
+                                  // ),
                                   IconButton(
                                     onPressed: () =>
                                         selected.value = List.generate(
@@ -336,17 +492,22 @@ class _InfoScreenState extends State<InfoScreen> {
                                   IconButton(
                                     onPressed: () async {
                                       List<String> chapIdList = [];
-                                      List<ChapterObj> chapList = [
-                                        ...chapObjListS,
-                                      ];
+                                      final chapList = [...chapObjListS];
                                       for (var entry
                                           in chapObjListS.asMap().entries) {
                                         if (selectedS.contains(entry.key)) {
-                                          chapIdList.add(entry.value.chapId);
-                                          chapList[entry.key] =
-                                              chapList[entry.key].copyWith(
-                                                progress: 100,
-                                              );
+                                          chapIdList.add(
+                                            entry.value.chapObj.chapId,
+                                          );
+                                          final chapObj = chapList[entry.key]
+                                              .chapObj
+                                              .copyWith(progress: 100);
+                                          chapList[entry
+                                              .key] = ChapterObjWithGlobalKey(
+                                            chapObj: chapObj,
+                                            globalKey:
+                                                chapList[entry.key].globalKey,
+                                          );
                                         }
                                       }
                                       await DatabaseProvider.appDatabase
@@ -359,17 +520,22 @@ class _InfoScreenState extends State<InfoScreen> {
                                   IconButton(
                                     onPressed: () async {
                                       List<String> chapIdList = [];
-                                      List<ChapterObj> chapList = [
-                                        ...chapObjListS,
-                                      ];
+                                      final chapList = [...chapObjListS];
                                       for (var entry
                                           in chapObjListS.asMap().entries) {
                                         if (selectedS.contains(entry.key)) {
-                                          chapIdList.add(entry.value.chapId);
-                                          chapList[entry.key] =
-                                              chapList[entry.key].copyWith(
-                                                progress: 0,
-                                              );
+                                          chapIdList.add(
+                                            entry.value.chapObj.chapId,
+                                          );
+                                          final chapObj = chapList[entry.key]
+                                              .chapObj
+                                              .copyWith(progress: 0);
+                                          chapList[entry
+                                              .key] = ChapterObjWithGlobalKey(
+                                            chapObj: chapObj,
+                                            globalKey:
+                                                chapList[entry.key].globalKey,
+                                          );
                                         }
                                       }
                                       await DatabaseProvider.appDatabase
@@ -578,7 +744,7 @@ class _InfoScreenState extends State<InfoScreen> {
                                               Duration(milliseconds: 500),
                                             );
                                             int index = chapObjListS.indexWhere(
-                                              (x) => x.chapName
+                                              (x) => x.chapObj.chapName
                                                   .toLowerCase()
                                                   .contains(
                                                     searchTxt
@@ -627,7 +793,7 @@ class _InfoScreenState extends State<InfoScreen> {
                                           CrossAxisAlignment.center,
                                       children: [
                                         Text(
-                                          'Total: ${chapObjList.value.fold(0, (prev, item) => prev + (item.progress > 95 ? 1 : 0))}/${chapObjListS.length} chapters',
+                                          'Total: ${chapObjList.value.fold(0, (prev, item) => prev + (item.chapObj.progress > 95 ? 1 : 0))}/${chapObjListS.length} chapters',
                                         ),
                                         IconButton(
                                           onPressed: () {
@@ -654,13 +820,15 @@ class _InfoScreenState extends State<InfoScreen> {
                                 context,
                               ).extension<AppThemeExtension>()!.colors;
                               final chapter = chapObjListS[index];
-                              final dateStr = chapter.releaseDate != null
+                              final dateStr =
+                                  chapter.chapObj.releaseDate != null
                                   ? DateFormat(
                                       'dd-MM-yy hh:mm a',
-                                    ).format(chapter.releaseDate!)
+                                    ).format(chapter.chapObj.releaseDate!)
                                   : null;
 
                               return ChapTileItem(
+                                key: chapter.globalKey,
                                 toggleSelection: toggleSelection,
                                 index: index,
                                 selectedS: selectedS,
@@ -690,13 +858,12 @@ class ChapTileItem extends StatefulWidget {
   final ValueNotifier<List<int>> selected;
   final List<int> selectedS;
   final Widget Function(int, MainNCTypes, List<ChapterObj>) navigationBuilder;
-  final List<ChapterObj> chapObjListS;
-  final ChapterObj chapter;
+  final List<ChapterObjWithGlobalKey> chapObjListS;
+  final ChapterObjWithGlobalKey chapter;
   final String? dateStr;
   final AppColors appColors;
 
   const ChapTileItem({
-    super.key,
     required this.toggleSelection,
     required this.index,
     required this.selected,
@@ -706,7 +873,8 @@ class ChapTileItem extends StatefulWidget {
     required this.chapter,
     required this.dateStr,
     required this.appColors,
-  });
+    Key? key,
+  }) : super(key: key);
 
   @override
   State<ChapTileItem> createState() => _ChapTileItemState();
@@ -717,8 +885,8 @@ class _ChapTileItemState extends State<ChapTileItem> {
   bool isDownloading = false;
   double downloadProgress = 0.0;
 
-  void downloadHandler() {
-    final dl = widget.chapter.scrapperNCType == MainNCTypes.NOVEL
+  Future<void> downloadHandler() async {
+    final dl = widget.chapter.chapObj.scrapperNCType == MainNCTypes.NOVEL
         ? DownloadAndDeleteNovel().download
         : DownloadAndDeleteComic().download;
     setState(() {
@@ -726,8 +894,8 @@ class _ChapTileItemState extends State<ChapTileItem> {
       isDownloading = true;
       downloadProgress = 0.0;
     });
-    dl(
-      chapObj: widget.chapter,
+    await dl(
+      chapObj: widget.chapter.chapObj,
       onDownloadComplete: () {
         setState(() {
           isDownloaded = true;
@@ -813,17 +981,17 @@ class _ChapTileItemState extends State<ChapTileItem> {
     // }
   }
 
-  void deleteDownloadHandler() {
+  Future<void> deleteDownloadHandler() async {
     setState(() {
       isDownloaded = false;
       isDownloading = true;
       downloadProgress = 0;
     });
-    final del = widget.chapter.scrapperNCType == MainNCTypes.NOVEL
+    final del = widget.chapter.chapObj.scrapperNCType == MainNCTypes.NOVEL
         ? DownloadAndDeleteNovel().delete
         : DownloadAndDeleteComic().delete;
-    del(
-      chapObj: widget.chapter,
+    await del(
+      chapObj: widget.chapter.chapObj,
       onDeleteDownloadComplete: () {
         setState(() {
           isDownloaded = false;
@@ -844,7 +1012,7 @@ class _ChapTileItemState extends State<ChapTileItem> {
   void initState() {
     super.initState();
     setState(() {
-      isDownloaded = widget.chapter.isDownloaded;
+      isDownloaded = widget.chapter.chapObj.isDownloaded;
     });
   }
 
@@ -863,8 +1031,8 @@ class _ChapTileItemState extends State<ChapTileItem> {
               builder: (_) {
                 return widget.navigationBuilder(
                   widget.index,
-                  widget.chapObjListS[0].scrapperNCType,
-                  widget.chapObjListS,
+                  widget.chapObjListS[0].chapObj.scrapperNCType,
+                  widget.chapObjListS.map((e) => e.chapObj).toList(),
                 );
               },
             ),
@@ -875,16 +1043,17 @@ class _ChapTileItemState extends State<ChapTileItem> {
       },
       selected: widget.selectedS.contains(widget.index),
       selectedTileColor: Colors.blue.withOpacity(0.2),
-      leading: widget.chapter.progress > 95
+      leading: widget.chapter.chapObj.progress > 95
           ? Icon(Icons.check_circle_outline)
           : null,
       title: Text(
-        '${widget.chapter.progress > 2 ? '(${widget.chapter.progress}%) ' : ''}${widget.chapter.chapName}',
+        '${widget.chapter.chapObj.progress > 2 ? '(${widget.chapter.chapObj.progress}%) ' : ''}${widget.chapter.chapObj.chapName}',
         style: TextStyle(color: widget.appColors.cardTxt),
       ),
-      subtitle: widget.chapter.providerName != null || widget.dateStr != null
+      subtitle:
+          widget.chapter.chapObj.providerName != null || widget.dateStr != null
           ? Text(
-              '${widget.chapter.providerName ?? ''}\n${widget.dateStr}',
+              '${widget.chapter.chapObj.providerName ?? ''}\n${widget.dateStr}',
               style: TextStyle(color: widget.appColors.cardTxt),
               textScaler: TextScaler.linear(0.8),
             )
