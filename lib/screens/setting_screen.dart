@@ -1,6 +1,3 @@
-import 'dart:io';
-import 'dart:math';
-
 import 'package:ak_nc/db/db.dart';
 import 'package:ak_nc/screens/logs_screen.dart';
 import 'package:ak_nc/theme/app_colors.dart';
@@ -14,7 +11,6 @@ import 'package:ak_nc/utils/helperFn/shareQrDialog.dart';
 import 'package:ak_nc/utils/helperFn/showConfirmationDialog.dart';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:qr_flutter/qr_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
