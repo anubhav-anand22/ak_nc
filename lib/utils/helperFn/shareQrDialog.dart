@@ -81,6 +81,8 @@ class _ShareQrState extends State<ShareQr> {
             size: size - 20,
             gapless: true,
             backgroundColor: widget.appColors.bg,
+            dataModuleStyle: QrDataModuleStyle(color: widget.appColors.txt, dataModuleShape: QrDataModuleShape.square),
+            eyeStyle: QrEyeStyle(color: widget.appColors.txt, eyeShape: QrEyeShape.square),
           ),
         ),
         SizedBox(height: 10),
