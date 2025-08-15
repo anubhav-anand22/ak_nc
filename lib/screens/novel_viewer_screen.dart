@@ -2,22 +2,18 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
-import 'package:ak_nc/components/ProgressiveImage.dart';
 import 'package:ak_nc/components/TwoBtnRow.dart';
 import 'package:ak_nc/db/db.dart';
-import 'package:ak_nc/db/tmpDb.dart';
 import 'package:ak_nc/theme/app_theme_extension.dart';
-import 'package:ak_nc/utils/abstract_class/Scrapper.dart';
-import 'package:ak_nc/utils/helperClass/PersistentLogger.dart';
 import 'package:ak_nc/utils/models/chapter_obj.dart';
 import 'package:ak_nc/utils/scrappers/main.dart';
 import 'package:battery_plus/battery_plus.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:intl/intl.dart';
 import 'package:ak_nc/utils/helperClass/Debouncer.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 List<(String, Color, Color)> novelThemes = [
   // Light Themes
@@ -113,6 +109,16 @@ class _NovelViewerScreenState extends State<NovelViewerScreen> {
   bool shouldPlay = false;
 
   final ScrollController _scrollController = ScrollController();
+
+  void setTheme({int? index, double? fontSize}) {
+    SharedPreferences.getInstance().then((prefs) {
+      // double? fSize = prefs.getDouble("NOVEL_PRE_FONT_SIZE");
+      // int? thmIndex = prefs.getInt("NOVEL_PRE_THEME_INDEX");
+
+      if (index != null) prefs.setInt("NOVEL_PRE_THEME_INDEX", index);
+      if (fontSize != null) prefs.setDouble("NOVEL_PRE_FONT_SIZE", fontSize);
+    });
+  }
 
   Future<void> loadParaList(int index) async {
     try {
@@ -395,6 +401,7 @@ class _NovelViewerScreenState extends State<NovelViewerScreen> {
                             onPressed: () => setState(() {
                               fontSize = min(fontSize + 1, 72);
                               fSize.value = fontSize;
+                              setTheme(fontSize: fontSize);
                             }),
                             child: Icon(Icons.add, color: appColors.primaryTxt),
                           ),
@@ -406,6 +413,7 @@ class _NovelViewerScreenState extends State<NovelViewerScreen> {
                             onPressed: () => setState(() {
                               fontSize = max(fontSize - 1, 8);
                               fSize.value = fontSize;
+                              setTheme(fontSize: fontSize);
                             }),
                             child: Icon(
                               Icons.remove,
@@ -556,6 +564,10 @@ class _NovelViewerScreenState extends State<NovelViewerScreen> {
     });
   }
 
+  void novelThemeChangeHandler() {
+    setTheme(index: novelThemeIndex.value);
+  }
+
   @override
   void initState() {
     super.initState();
@@ -563,6 +575,16 @@ class _NovelViewerScreenState extends State<NovelViewerScreen> {
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     selectedIndex.value = widget.index;
     headerTitle.value = widget.chapObjList[widget.index].chapName;
+    SharedPreferences.getInstance().then((prefs) {
+      double? fSize = prefs.getDouble("NOVEL_PRE_FONT_SIZE");
+      int? thmIndex = prefs.getInt("NOVEL_PRE_THEME_INDEX");
+
+      setState(() {
+        if (fSize != null) fontSize = fSize;
+      });
+      if (thmIndex != null) novelThemeIndex.value = thmIndex;
+    });
+    novelThemeIndex.addListener(novelThemeChangeHandler);
     loadParaList(widget.index);
     loadBatteryData();
     setTime();
@@ -585,6 +607,7 @@ class _NovelViewerScreenState extends State<NovelViewerScreen> {
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     _timer.cancel();
     _batteryStateSubscription.cancel();
+    novelThemeIndex.removeListener(novelThemeChangeHandler);
     flutterTts.stop();
     super.dispose();
   }
