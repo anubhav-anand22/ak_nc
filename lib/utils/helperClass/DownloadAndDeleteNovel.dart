@@ -16,7 +16,7 @@ class DownloadAndDeleteNovel {
     return _instance;
   }
 
-  void download({
+  Future<void> download({
     required ChapterObj chapObj,
     required dynamic Function() onDownloadComplete,
     required dynamic Function(double progress) onDownloadProgress,
@@ -37,7 +37,7 @@ class DownloadAndDeleteNovel {
     }
   }
 
-  void delete({
+  Future<void> delete({
     required ChapterObj chapObj,
     required dynamic Function() onDeleteDownloadComplete,
     required dynamic Function() onDeleteDownloadError,

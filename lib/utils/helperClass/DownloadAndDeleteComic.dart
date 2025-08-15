@@ -22,7 +22,7 @@ class DownloadAndDeleteComic {
     return _instance;
   }
 
-  void download({
+  Future<void> download({
     required ChapterObj chapObj,
     required void Function() onDownloadComplete,
     required void Function(double progress) onDownloadProgress,
@@ -124,7 +124,7 @@ class DownloadAndDeleteComic {
   //   }
   // }
 
-  void delete({
+  Future<void> delete({
     required ChapterObj chapObj,
     required dynamic Function() onDeleteDownloadComplete,
     required dynamic Function() onDeleteDownloadError,
