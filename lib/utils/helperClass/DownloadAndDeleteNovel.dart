@@ -2,6 +2,7 @@ import 'package:ak_nc/db/db.dart';
 import 'package:ak_nc/utils/enum/MainNCTypes.dart';
 import 'package:ak_nc/utils/models/chapter_obj.dart';
 import 'package:ak_nc/utils/scrappers/main.dart';
+import 'package:dio/dio.dart';
 
 class DownloadAndDeleteNovel {
   // Private constructor
@@ -21,19 +22,37 @@ class DownloadAndDeleteNovel {
     required dynamic Function() onDownloadComplete,
     required dynamic Function(double progress) onDownloadProgress,
     required dynamic Function() onDownloadError,
+    required void Function() onCanceled,
+    required CancelToken cancelToken,
   }) async {
     try {
+      if (cancelToken.isCancelled) {
+        onCanceled();
+        return;
+      }
       await scrappers[chapObj.scrapperNCType]?[chapObj.scrapperId]
-          ?.getNovelParas(chapObj.chapUrl);
+          ?.getNovelParas(chapObj.chapUrl, cancelToken);
+      if (cancelToken.isCancelled) {
+        onCanceled();
+        return;
+      }
       await DatabaseProvider.appDatabase.setChapterDownloadState(
         chapObj.chapId,
         true,
       );
+      if (cancelToken.isCancelled) {
+        onCanceled();
+        return;
+      }
     } catch (e) {
       print(e);
       onDownloadError();
     } finally {
-      onDownloadComplete();
+      if (cancelToken.isCancelled) {
+        onCanceled();
+      } else {
+        onDownloadComplete();
+      }
     }
   }
 

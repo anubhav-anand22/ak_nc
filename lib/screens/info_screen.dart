@@ -14,6 +14,7 @@ import 'package:ak_nc/utils/models/chapter_obj.dart';
 import 'package:ak_nc/utils/models/nc_obj.dart';
 import 'package:ak_nc/utils/models/scrapper_basic_obj.dart';
 import 'package:ak_nc/utils/scrappers/main.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 // needed for PopScope and related APIs
@@ -884,6 +885,7 @@ class _ChapTileItemState extends State<ChapTileItem> {
   bool isDownloaded = false;
   bool isDownloading = false;
   double downloadProgress = 0.0;
+  List<CancelToken> cancelTokens = [];
 
   Future<void> downloadHandler() async {
     final dl = widget.chapter.chapObj.scrapperNCType == MainNCTypes.NOVEL
@@ -894,7 +896,10 @@ class _ChapTileItemState extends State<ChapTileItem> {
       isDownloading = true;
       downloadProgress = 0.0;
     });
+    final cancelToken = CancelToken();
+    cancelTokens.add(cancelToken);
     await dl(
+      cancelToken: cancelToken,
       chapObj: widget.chapter.chapObj,
       onDownloadComplete: () {
         setState(() {
@@ -915,6 +920,13 @@ class _ChapTileItemState extends State<ChapTileItem> {
           isDownloaded = false;
           isDownloading = true;
           downloadProgress = progress;
+        });
+      },
+      onCanceled: () {
+        setState(() {
+          isDownloaded = false;
+          isDownloading = false;
+          downloadProgress = 0;
         });
       },
     );
@@ -1008,6 +1020,17 @@ class _ChapTileItemState extends State<ChapTileItem> {
     );
   }
 
+  void cancelDownload() {
+    setState(() {
+      isDownloaded = false;
+      isDownloading = false;
+      downloadProgress = 0;
+    });
+    for (var cancelToken in cancelTokens) {
+      cancelToken.cancel();
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -1063,6 +1086,8 @@ class _ChapTileItemState extends State<ChapTileItem> {
         onPressed: () {
           if (isDownloaded) {
             deleteDownloadHandler();
+          } else if (isDownloading) {
+            cancelDownload();
           } else {
             downloadHandler();
           }

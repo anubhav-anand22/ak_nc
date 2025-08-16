@@ -27,6 +27,8 @@ class DownloadAndDeleteComic {
     required void Function() onDownloadComplete,
     required void Function(double progress) onDownloadProgress,
     required void Function() onDownloadError,
+    required void Function() onCanceled,
+    required CancelToken cancelToken,
   }) async {
     try {
       final list = await scrappers[chapObj.scrapperNCType]?[chapObj.scrapperId]
@@ -42,9 +44,13 @@ class DownloadAndDeleteComic {
       final totalBytes =
           totalImages * 100; // assuming per-image progress is 0–100
       var completedBytes = 0.0;
-      final cancelToken = CancelToken();
+      // final cancelToken = CancelToken();
 
       for (int i = 0; i < list.length; i += 3) {
+        if (cancelToken.isCancelled) {
+          onCanceled();
+          return;
+        }
         final batch = list.sublist(
           i,
           (i + 3 > list.length) ? list.length : i + 3,
@@ -58,10 +64,9 @@ class DownloadAndDeleteComic {
                 final imgProgress = (received / total) * 100;
 
                 // Total progress = completed images + current image progress
-                final cp =
-                    ((completedBytes + imgProgress) / totalBytes) * 100;
+                final cp = ((completedBytes + imgProgress) / totalBytes) * 100;
 
-                if(cp >= currentTotalProgress) {
+                if (cp >= currentTotalProgress) {
                   currentTotalProgress = cp;
                 }
 
@@ -76,13 +81,17 @@ class DownloadAndDeleteComic {
 
       await DatabaseProvider.appDatabase.setChapterDownloadState(
         chapObj.chapId,
-        true,
+        cancelToken.isCancelled ? false : true,
       );
     } catch (e, st) {
       print("Download error: $e\n$st");
       onDownloadError();
     } finally {
-      onDownloadComplete();
+      if (cancelToken.isCancelled) {
+        onCanceled();
+      } else {
+        onDownloadComplete();
+      }
     }
   }
 

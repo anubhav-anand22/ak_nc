@@ -135,7 +135,7 @@ class _NovelViewerScreenState extends State<NovelViewerScreen> {
         String? headerT,
         List<String>? novelPara,
       ) = await scrappers[chapterObj.scrapperNCType]![chapterObj.scrapperId]!
-          .getNovelParas(chapterObj.chapUrl);
+          .getNovelParas(chapterObj.chapUrl, null);
 
       if (novelPara == null) {
         novelParaList.value = null;

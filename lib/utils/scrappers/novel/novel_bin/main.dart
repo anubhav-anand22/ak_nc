@@ -5,6 +5,7 @@ import 'package:ak_nc/utils/enum/NCStatus.dart';
 import 'package:ak_nc/utils/models/chapter_obj.dart';
 import 'package:ak_nc/utils/models/nc_obj.dart';
 import 'package:ak_nc/utils/models/scrapper_info_return_obj.dart';
+import 'package:dio/dio.dart';
 import 'package:http/http.dart' as http;
 import 'package:html/parser.dart' as html_parser;
 import 'package:html/dom.dart';
@@ -144,7 +145,7 @@ class CN_Class implements Scrapper {
   }
 
   @override
-  Future<(String?, List<String>?)> getNovelParas(String url) async {
+  Future<(String?, List<String>?)> getNovelParas(String url, CancelToken? cancelToken) async {
     var (String? dbHeaderTitle, List<String>? dbParaList) =
         await DatabaseProvider.appDatabase.getNovelParaList(url);
 
