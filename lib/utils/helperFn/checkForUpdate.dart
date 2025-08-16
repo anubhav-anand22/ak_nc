@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:ak_nc/screens/update_screen.dart';
+import 'package:ak_nc/utils/helperFn/downloadFileAndSaveToDisk.dart';
 import 'package:ak_nc/utils/helperFn/requestNotificationPermission.dart';
 import 'package:ak_nc/utils/helperFn/requestStoragePermission.dart';
 import 'package:ak_nc/utils/helperFn/showConfirmationDialog.dart';
@@ -16,10 +17,13 @@ import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin =
+    FlutterLocalNotificationsPlugin();
+
 void checkForUpdate({
   required BuildContext ctx,
   checkForUserNoAskPreference = true,
-  showAdditionalBtnOnDownloadPopUp = false
+  showAdditionalBtnOnDownloadPopUp = false,
 }) async {
   final SharedPreferences prefs = await SharedPreferences.getInstance();
 
@@ -64,7 +68,9 @@ void checkForUpdate({
     subTitle:
         "New version is avalable. Do you want to download the version $newAppVersion?",
     confirmBtnTxt: "Download",
-    additionalBtnTxt: showAdditionalBtnOnDownloadPopUp ? "Don't ask again" : null,
+    additionalBtnTxt: showAdditionalBtnOnDownloadPopUp
+        ? "Don't ask again"
+        : null,
   );
 
   print("dialog result $download");
@@ -92,13 +98,29 @@ void checkForUpdate({
   await requestNotificationPermission();
   await showProgressNotification(max: 1, progress: 0, indeterminate: true);
 
-  final dio = Dio();
-  final response = await dio.get<Uint8List>(
-    apkUrl,
-    options: Options(
-      responseType: ResponseType.bytes, // important for getting bodyBytes
-    ),
-    onReceiveProgress: (received, total) async {
+  final dir = await getExternalStorageDirectory();
+  await deleteAllApkFiles(dir);
+  final filePath = '${dir!.path}/app-release-$newAppVersion.apk';
+  final cancelToken = CancelToken();
+
+  flutterLocalNotificationsPlugin
+      .resolvePlatformSpecificImplementation<
+        AndroidFlutterLocalNotificationsPlugin
+      >()
+      ?.initialize(
+        const AndroidInitializationSettings('ic_launcher'),
+        onDidReceiveNotificationResponse: (NotificationResponse response) {
+          if (response.actionId == 'cancel_download') {
+            cancelToken.cancel("User cancelled download");
+          }
+        },
+      );
+
+  await downloadFileAndSaveToDisk(
+    imgUrl: apkUrl,
+    filePath: filePath,
+    cancelToken: cancelToken,
+    onProgress: (received, total) async {
       if (total != -1) {
         double progress = (received / total) * 100;
         print("Progress: ${progress.toStringAsFixed(2)}%");
@@ -110,7 +132,29 @@ void checkForUpdate({
       }
     },
   );
+
   await flutterLocalNotificationsPlugin.cancel(2);
+
+  if (cancelToken.isCancelled) return;
+
+  // final dio = Dio();
+  // final response = await dio.get<Uint8List>(
+  //   apkUrl,
+  //   options: Options(
+  //     responseType: ResponseType.bytes, // important for getting bodyBytes
+  //   ),
+  //   onReceiveProgress: (received, total) async {
+  //     if (total != -1) {
+  //       double progress = (received / total) * 100;
+  //       print("Progress: ${progress.toStringAsFixed(2)}%");
+  //       await showProgressNotification(
+  //         max: total,
+  //         progress: received,
+  //         indeterminate: false,
+  //       );
+  //     }
+  //   },
+  // );
 
   // final response = await http.get(Uri.parse(apkUrl));
   // if (response.statusCode != 200) {
@@ -119,13 +163,8 @@ void checkForUpdate({
   // }
 
   // Get Downloads directory
-  final dir = await getExternalStorageDirectory();
-  final filePath = '${dir!.path}/app-release-$newAppVersion.apk';
-  final file = File(filePath);
-
-  await deleteAllApkFiles(dir);
-
-  await file.writeAsBytes(response.data!);
+  // final file = File(filePath);
+  // await file.writeAsBytes(response.data!);
   debugPrint("APK saved to $filePath");
 
   final shouldInstall = await showConfirmationDialog(
@@ -287,6 +326,14 @@ Future<void> showProgressNotification({
     progress: progress,
     indeterminate: indeterminate,
     icon: 'ic_launcher',
+    actions: <AndroidNotificationAction>[
+      AndroidNotificationAction(
+        'cancel_download',
+        'Cancel',
+        showsUserInterface: true,
+        cancelNotification: true,
+      ),
+    ],
   );
 
   final notificationDetails = NotificationDetails(android: androidDetails);
