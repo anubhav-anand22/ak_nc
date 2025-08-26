@@ -81,6 +81,13 @@ class NovelViewerScreen extends StatefulWidget {
   State<NovelViewerScreen> createState() => _NovelViewerScreenState();
 }
 
+class ParaStrAndKeyItem {
+  final String para;
+  final GlobalKey key;
+
+  ParaStrAndKeyItem(this.para, this.key);
+}
+
 class _NovelViewerScreenState extends State<NovelViewerScreen> {
   final Battery _battery = Battery();
   final FlutterTts flutterTts = FlutterTts();
@@ -95,7 +102,9 @@ class _NovelViewerScreenState extends State<NovelViewerScreen> {
 
   final ValueNotifier<int> novelThemeIndex = ValueNotifier(0);
   final ValueNotifier<bool> isPaused = ValueNotifier(true);
-  final ValueNotifier<List<String>?> novelParaList = ValueNotifier([]);
+  final ValueNotifier<List<ParaStrAndKeyItem>?> novelParaList = ValueNotifier(
+    [],
+  );
   final ValueNotifier<bool> isFetchingListData = ValueNotifier(true);
   final ValueNotifier<int> selectedIndex = ValueNotifier(0);
   final ValueNotifier<String> headerTitle = ValueNotifier("");
@@ -143,7 +152,9 @@ class _NovelViewerScreenState extends State<NovelViewerScreen> {
       }
 
       headerTitle.value = headerT ?? "";
-      novelParaList.value = novelPara;
+      novelParaList.value = novelPara
+          .map((e) => ParaStrAndKeyItem(e, GlobalKey()))
+          .toList();
 
       if (chapProgress > 0) {
         readProgress.value = (100, chapProgress.toDouble());
@@ -222,10 +233,18 @@ class _NovelViewerScreenState extends State<NovelViewerScreen> {
     void helper(int i) async {
       int iLen = (novelParaList.value?.length ?? 1) - 1;
       if (iLen == 0) return;
-      final txt = novelParaList.value?[i].trim() ?? "";
+      final txt = novelParaList.value?[i].para.trim() ?? "";
       if (txt.isEmpty) {
         helper(min(i + 1, iLen));
         return;
+      }
+      final context = novelParaList.value?[i].key.currentContext;
+      if (context != null) {
+        Scrollable.ensureVisible(
+          context,
+          duration: Duration(seconds: 1),
+          curve: Curves.easeInOut,
+        );
       }
       await flutterTts.speak(txt);
     }
@@ -242,6 +261,12 @@ class _NovelViewerScreenState extends State<NovelViewerScreen> {
         helper(speechListIndex);
       } else {
         // shouldPlay = false;
+        ChapterObj chapterObj = widget.chapObjList[selectedIndex.value];
+        DatabaseProvider.appDatabase.setNCHistory(
+          chapterObj.NCId,
+          chapterObj.chapId,
+          100,
+        );
         flutterTts.stop();
         setState(() {
           speechListIndex = -1;
@@ -303,7 +328,7 @@ class _NovelViewerScreenState extends State<NovelViewerScreen> {
                               width: double.infinity,
                               child: isPausedS
                                   ? Text(
-                                      "Start speech from \"${novelParaList.value?[index].substring(0, 10) ?? ""}\"",
+                                      "Start speech from \"${novelParaList.value?[index].para.substring(0, 10) ?? ""}\"",
                                       style: TextStyle(
                                         color: appColors.primaryTxt,
                                       ),
@@ -365,7 +390,7 @@ class _NovelViewerScreenState extends State<NovelViewerScreen> {
                                     width: double.infinity,
                                     child: isPausedS
                                         ? Text(
-                                            'Continue from "${novelParaList.value?[speechListIndex].substring(0, 10) ?? ""}"',
+                                            'Continue from "${novelParaList.value?[speechListIndex].para.substring(0, 10) ?? ""}"',
                                             style: TextStyle(
                                               color: appColors.primaryTxt,
                                             ),
@@ -699,14 +724,17 @@ class _NovelViewerScreenState extends State<NovelViewerScreen> {
 
                                 ...List.generate(value.length, (index) {
                                   return GestureDetector(
-                                    onTap: () =>
-                                        showBottomSheet(value[index], index),
+                                    key: value[index].key,
+                                    onTap: () => showBottomSheet(
+                                      value[index].para,
+                                      index,
+                                    ),
                                     child: Padding(
                                       padding: const EdgeInsets.only(
                                         bottom: 12,
                                       ),
                                       child: Text(
-                                        value[index],
+                                        value[index].para,
                                         style: TextStyle(
                                           fontSize: fontSize,
                                           height: 1.5,
