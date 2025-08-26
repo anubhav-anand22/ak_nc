@@ -64,6 +64,8 @@ dependencies:
   fluttertoast: ^8.2.12
   connectivity_plus: ^6.1.5
   qr_flutter: ^4.1.0
+  scroll_to_index: ^3.0.1
+  webview_flutter: ^4.13.0
 
 dev_dependencies:
   flutter_test:
