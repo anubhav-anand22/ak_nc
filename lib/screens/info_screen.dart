@@ -16,6 +16,8 @@ import 'package:ak_nc/utils/models/scrapper_basic_obj.dart';
 import 'package:ak_nc/utils/scrappers/main.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:fluttertoast/fluttertoast.dart';
 import 'package:intl/intl.dart';
 // needed for PopScope and related APIs
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
@@ -625,12 +627,31 @@ class _InfoScreenState extends State<InfoScreen> {
                                             crossAxisAlignment:
                                                 CrossAxisAlignment.start,
                                             children: [
-                                              Text(
-                                                ncObj?.title ??
-                                                    widget.simpleInitData.name,
-                                                style: TextStyle(
-                                                  fontWeight: FontWeight.bold,
-                                                  fontSize: 18,
+                                              InkWell(
+                                                onLongPress: () {
+                                                  Clipboard.setData(
+                                                    ClipboardData(
+                                                      text:
+                                                          ncObj?.title ??
+                                                          widget
+                                                              .simpleInitData
+                                                              .name,
+                                                    ),
+                                                  );
+                                                  Fluttertoast.showToast(
+                                                    msg:
+                                                        "copyed name to clipboard",
+                                                  );
+                                                },
+                                                child: Text(
+                                                  ncObj?.title ??
+                                                      widget
+                                                          .simpleInitData
+                                                          .name,
+                                                  style: TextStyle(
+                                                    fontWeight: FontWeight.bold,
+                                                    fontSize: 18,
+                                                  ),
                                                 ),
                                               ),
                                               if (ncObj?.author != null)
