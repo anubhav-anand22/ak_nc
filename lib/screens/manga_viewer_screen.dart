@@ -513,7 +513,7 @@ class AspectRatioImage extends StatelessWidget {
             return const Icon(Icons.error, size: 48, color: Colors.red);
           } else {
             return ConstrainedBox(
-              constraints: BoxConstraints(minHeight: 20),
+              constraints: BoxConstraints(minHeight: 100),
               child: Image.file(File(snapshot.data!), fit: BoxFit.cover),
             );
           }
