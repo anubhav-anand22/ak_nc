@@ -5,6 +5,7 @@
 list(APPEND FLUTTER_PLUGIN_LIST
   battery_plus
   connectivity_plus
+  flutter_inappwebview_windows
   flutter_tts
   permission_handler_windows
   sqlite3_flutter_libs
