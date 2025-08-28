@@ -51,27 +51,15 @@ class IsolateInitData {
 void importDataHelperFn(IsolateInitData isolateData) async {
   BackgroundIsolateBinaryMessenger.ensureInitialized(isolateData.token);
   try {
-    var androidDetails = AndroidNotificationDetails(
-      'importing_nc_data_json',
-      'Importing NC data',
-      channelDescription: 'Importing data',
-      channelShowBadge: false,
-      importance: Importance.high,
-      priority: Priority.high,
-      onlyAlertOnce: true,
-      showProgress: true,
-      indeterminate: true,
-      icon: 'refresh',
-    );
 
-    var notificationDetails = NotificationDetails(android: androidDetails);
+    // await flutterLocalNotificationsPlugin.show(
+    //   1, // ID
+    //   'Importing NC data',
+    //   'Importing NC data',
+    //   notificationDetails,
+    // );
 
-    await flutterLocalNotificationsPlugin.show(
-      1, // ID
-      'Importing NC data',
-      'Importing NC data',
-      notificationDetails,
-    );
+    await showProgressNotification(progress: 0, max: 1, indeterminate: true);
 
     final result = await FilePicker.platform.pickFiles(
       // allowedExtensions: ["json"],
@@ -106,7 +94,7 @@ void importDataHelperFn(IsolateInitData isolateData) async {
         await DatabaseProvider.appDatabase.insertNCList(
           exportData.ncObjList.sublist(start, end),
         );
-        await showProgressNotification(end, total);
+        await showProgressNotification(progress: end, max: total);
         // await Future.delayed(Duration(milliseconds: 500));
       }
 
@@ -118,33 +106,12 @@ void importDataHelperFn(IsolateInitData isolateData) async {
         await DatabaseProvider.appDatabase.insertChapterList(
           exportData.chapterObjList.sublist(start, end),
         );
-        await showProgressNotification(end, total);
+        await showProgressNotification(progress: end, max: total);
         // await Future.delayed(Duration(milliseconds: 500));
       }
     } else {
       print("----------------- not a Map");
     }
-
-    androidDetails = AndroidNotificationDetails(
-      'importing_nc_data_json',
-      'Importing NC data',
-      channelDescription: 'Exported data',
-      channelShowBadge: false,
-      importance: Importance.high,
-      priority: Priority.high,
-      onlyAlertOnce: true,
-      indeterminate: false,
-      icon: 'refresh',
-    );
-
-    notificationDetails = NotificationDetails(android: androidDetails);
-
-    await flutterLocalNotificationsPlugin.show(
-      1, // ID
-      'Imported NC data',
-      'Imported NC data',
-      notificationDetails,
-    );
   } catch (e) {
     print(e);
     final androidDetails = AndroidNotificationDetails(
@@ -161,17 +128,18 @@ void importDataHelperFn(IsolateInitData isolateData) async {
     final notificationDetails = NotificationDetails(android: androidDetails);
 
     await flutterLocalNotificationsPlugin.show(
-      1, // ID
+      2, // ID
       'Import fail ❌',
       'Import fail ❌',
       notificationDetails,
     );
   } finally {
+    await flutterLocalNotificationsPlugin.cancel(1);
     isolateData.sendPort.send("END");
   }
 }
 
-Future<void> showProgressNotification(int progress, int max) async {
+Future<void> showProgressNotification({required int progress, required int max, bool indeterminate = false}) async {
   final androidDetails = AndroidNotificationDetails(
     'importing_nc_data_json',
     'Importing NC data',
@@ -183,7 +151,7 @@ Future<void> showProgressNotification(int progress, int max) async {
     showProgress: true,
     maxProgress: max,
     progress: progress,
-    indeterminate: false,
+    indeterminate: indeterminate,
     icon: 'refresh',
   );
 
@@ -191,8 +159,8 @@ Future<void> showProgressNotification(int progress, int max) async {
 
   await flutterLocalNotificationsPlugin.show(
     1, // ID
-    'Importing NC data $progress/$max',
-    '$progress/$max',
+    'Importing NC data${indeterminate ? "..." : ' $progress/$max'}',
+    '',
     notificationDetails,
   );
 }
