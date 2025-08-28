@@ -11,6 +11,8 @@ import 'novel/novel_bin/main.dart' as NovelBin;
 
 //MOVIE
 import 'movie/hdhub4u/main.dart' as Hdhub4u;
+import 'movie/mkvcinemas/main.dart' as MkvCinemas;
+import 'movie/vidnaija/main.dart' as VidNaija;
 
 //MANGA
 final MangaParkClassInstance = MangaPark.CN_Class();
@@ -22,11 +24,17 @@ final NovelBinClassInstance = NovelBin.CN_Class();
 
 //MOVIE
 final Hdhub4uClassInstance = Hdhub4u.CN_Class();
+final MkvCinemasClassInstance = MkvCinemas.CN_Class();
+final VidNaijaClassInstance = VidNaija.CN_Class();
 
 final Map<MainNCTypes, List<Scrapper>> scrappersArr = {
   MainNCTypes.NOVEL: [ReadNovelFullClassInstance, NovelBinClassInstance],
   MainNCTypes.COMIC: [MangaParkClassInstance, ComickClassInstance],
-  MainNCTypes.MOVIE: [Hdhub4uClassInstance],
+  MainNCTypes.MOVIE: [
+    Hdhub4uClassInstance,
+    MkvCinemasClassInstance,
+    VidNaijaClassInstance,
+  ],
 };
 
 final Map<MainNCTypes, Map<String, Scrapper>> scrappers = {
@@ -38,5 +46,9 @@ final Map<MainNCTypes, Map<String, Scrapper>> scrappers = {
     MangaParkClassInstance.scrapperId: MangaParkClassInstance,
     ComickClassInstance.scrapperId: ComickClassInstance,
   },
-  MainNCTypes.MOVIE: {Hdhub4uClassInstance.scrapperId: Hdhub4uClassInstance},
+  MainNCTypes.MOVIE: {
+    Hdhub4uClassInstance.scrapperId: Hdhub4uClassInstance,
+    MkvCinemasClassInstance.scrapperId: MkvCinemasClassInstance,
+    VidNaijaClassInstance.scrapperId: VidNaijaClassInstance,
+  },
 };
