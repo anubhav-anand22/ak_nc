@@ -4,7 +4,7 @@ import '../utils/enum/LatestPopular.dart';
 class Latestorpupular extends StatelessWidget {
   final LatestPopularEnum type;
 
-  Latestorpupular({required this.type});
+  const Latestorpupular({super.key, required this.type});
 
   @override
   Widget build(BuildContext context) {

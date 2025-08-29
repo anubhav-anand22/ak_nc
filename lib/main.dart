@@ -3,21 +3,16 @@ import 'dart:io';
 import 'package:ak_nc/db/db.dart';
 import 'package:ak_nc/screens/history_screen.dart';
 import 'package:ak_nc/screens/update_screen.dart';
-import 'package:ak_nc/theme/app_colors.dart';
 import 'package:ak_nc/theme/app_theme_extension.dart';
 import 'package:ak_nc/utils/helperClass/Debouncer.dart';
-import 'package:ak_nc/utils/helperClass/PersistentLogger.dart';
 import 'package:ak_nc/utils/helperClass/SvgStrokePainter.dart';
 import 'package:ak_nc/utils/helperFn/checkForUpdate.dart';
 import 'package:ak_nc/utils/helperFn/isInternetAvailable.dart';
 import 'package:ak_nc/utils/helperFn/requestNotificationPermission.dart';
 import 'package:ak_nc/utils/helperFn/showInitialDisclaimer.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import "screens/explore_screen.dart";
 import 'screens/home_screen.dart';
@@ -287,6 +282,8 @@ class _BottomTabNavigationState extends State<BottomTabNavigation> {
 // }
 
 class SplashScreen extends StatefulWidget {
+  const SplashScreen({super.key});
+
   @override
   State<SplashScreen> createState() => _SplashScreenState();
 }

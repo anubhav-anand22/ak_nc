@@ -1,10 +1,8 @@
 import 'dart:async';
-import 'dart:io';
 import 'dart:isolate';
 
 import 'package:ak_nc/db/db.dart';
 import 'package:ak_nc/screens/info_screen.dart';
-import 'package:ak_nc/utils/enum/MainNCTypes.dart';
 import 'package:ak_nc/utils/helperClass/PersistentLogger.dart';
 import 'package:ak_nc/utils/helperFn/isInternetAvailable.dart';
 import 'package:ak_nc/utils/helperFn/requestNotificationPermission.dart';
@@ -323,7 +321,7 @@ void bgUpdateHandler(IsolateInitData isolateData) async {
   final updateProgress = isolateData.updateProgress;
   updateProgress.value = UpdateProgress(ncObjList.length, 0);
 
-  var lock = new Lock();
+  var lock = Lock();
 
   int totalNew = 0;
 

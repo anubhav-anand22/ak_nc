@@ -7,15 +7,11 @@ import 'package:ak_nc/screens/explore_screen.dart';
 import 'package:ak_nc/theme/app_theme_extension.dart';
 import 'package:ak_nc/utils/enum/MainNCTypes.dart';
 import 'package:ak_nc/utils/models/nc_sort_and_filter.dart';
-import 'package:ak_nc/utils/models/nc_obj.dart';
 import 'package:ak_nc/utils/models/nc_obj_chap-num_download-num.dart';
-import 'package:ak_nc/utils/models/scrapper_basic_obj.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import '../utils/scrappers/manga/manga_park/main.dart';
 
 class HomeScreen extends StatefulWidget {
   final ValueNotifier<int> homeBtnClickCountOnFocus;

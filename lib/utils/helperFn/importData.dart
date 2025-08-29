@@ -2,14 +2,11 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
-import 'dart:ui';
 
 import 'package:ak_nc/db/db.dart';
 import 'package:ak_nc/screens/update_screen.dart';
 import 'package:ak_nc/utils/helperFn/requestNotificationPermission.dart';
-import 'package:ak_nc/utils/models/chapter_obj.dart';
 import 'package:ak_nc/utils/models/export_data.dart';
-import 'package:ak_nc/utils/models/nc_obj.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';

@@ -386,8 +386,9 @@ class _InfoScreenState extends State<InfoScreen> {
                                   )
                                 : Icon(Icons.download, color: appColors.txt),
                             onSelected: (value) {
-                              if (isDeletingUsingQue || isDownloadingUsingQue)
+                              if (isDeletingUsingQue || isDownloadingUsingQue) {
                                 return;
+                              }
                               if (value == "DS") {
                                 downloadViaQue(selectedS);
                               } else if (value == "DA") {
@@ -895,8 +896,8 @@ class ChapTileItem extends StatefulWidget {
     required this.chapter,
     required this.dateStr,
     required this.appColors,
-    Key? key,
-  }) : super(key: key);
+    super.key,
+  });
 
   @override
   State<ChapTileItem> createState() => _ChapTileItemState();

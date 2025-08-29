@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:ak_nc/screens/update_screen.dart';
 import 'package:ak_nc/utils/helperFn/downloadFileAndSaveToDisk.dart';
 import 'package:ak_nc/utils/helperFn/requestNotificationPermission.dart';
 import 'package:ak_nc/utils/helperFn/requestStoragePermission.dart';
@@ -14,7 +13,6 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin =
@@ -268,8 +266,12 @@ int compareVersions(String v1, String v2) {
   ].reduce((a, b) => a > b ? a : b);
 
   // Pad with zeros to make both lists the same length
-  while (parts1.length < maxLength) parts1.add(0);
-  while (parts2.length < maxLength) parts2.add(0);
+  while (parts1.length < maxLength) {
+    parts1.add(0);
+  }
+  while (parts2.length < maxLength) {
+    parts2.add(0);
+  }
 
   for (int i = 0; i < maxLength; i++) {
     if (parts1[i] > parts2[i]) return 1;

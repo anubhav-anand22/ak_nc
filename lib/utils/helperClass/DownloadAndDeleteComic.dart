@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:ak_nc/db/db.dart';
-import 'package:ak_nc/utils/enum/MainNCTypes.dart';
 import 'package:ak_nc/utils/helperFn/downloadAndSaveImageWithProgress.dart';
 import 'package:ak_nc/utils/helperFn/getFilteredFileName.dart';
 import 'package:ak_nc/utils/models/chapter_obj.dart';

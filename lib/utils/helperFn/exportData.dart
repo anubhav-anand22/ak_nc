@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:isolate';
-import 'dart:ui';
 
 import 'package:ak_nc/db/db.dart';
 import 'package:ak_nc/screens/update_screen.dart';

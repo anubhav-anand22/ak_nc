@@ -1,5 +1,4 @@
 import 'package:ak_nc/db/db.dart';
-import 'package:ak_nc/utils/enum/MainNCTypes.dart';
 import 'package:ak_nc/utils/models/chapter_obj.dart';
 import 'package:ak_nc/utils/scrappers/main.dart';
 import 'package:dio/dio.dart';

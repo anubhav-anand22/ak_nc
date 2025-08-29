@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'package:ak_nc/components/TwoBtnRow.dart';
 import 'package:ak_nc/db/db.dart';
 import 'package:ak_nc/theme/app_theme_extension.dart';
 import 'package:ak_nc/utils/helperFn/copyToPictures.dart';
@@ -231,7 +230,7 @@ class _MangaViewerScreenState extends State<MangaViewerScreen> {
           #img_cont {
             display: flex;
             flex-direction: column;
-            align-items: center;\
+            align-items: center;
             overflow-y: scroll; 
             overflow-x: hidden; 
             overflow-anchor: none;

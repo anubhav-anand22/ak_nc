@@ -39,8 +39,8 @@ class SharedList {
 
 
 class PersistentLogger {
-  late Logger _logger;
-  late File _logFile;
+  late final Logger _logger;
+  late final File _logFile;
   final _lock = Lock();
 
   final Map<Level, String> _levelEmojis = {
@@ -188,7 +188,7 @@ class _SingleLinePrinter extends LogPrinter {
     }
 
     print(line);
-    return [line + " <END_OF_LOG_LINE>"];
+    return ["$line <END_OF_LOG_LINE>"];
   }
 }
 

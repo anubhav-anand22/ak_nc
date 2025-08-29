@@ -5,6 +5,7 @@ import 'dart:math';
 import 'package:ak_nc/components/TwoBtnRow.dart';
 import 'package:ak_nc/db/db.dart';
 import 'package:ak_nc/theme/app_theme_extension.dart';
+import 'package:ak_nc/utils/helperFn/removeDashLine.dart';
 import 'package:ak_nc/utils/models/chapter_obj.dart';
 import 'package:ak_nc/utils/scrappers/main.dart';
 import 'package:battery_plus/battery_plus.dart';
@@ -71,7 +72,8 @@ class NovelViewerScreen extends StatefulWidget {
   final bool isReversed;
   final List<ChapterObj> chapObjList;
 
-  NovelViewerScreen({
+  const NovelViewerScreen({
+    super.key,
     required this.index,
     required this.isReversed,
     required this.chapObjList,
@@ -246,7 +248,7 @@ class _NovelViewerScreenState extends State<NovelViewerScreen> {
           curve: Curves.easeInOut,
         );
       }
-      await flutterTts.speak(txt);
+      await flutterTts.speak(removeDashLine(txt));
     }
 
     helper(speechListIndex);
@@ -657,7 +659,7 @@ class _NovelViewerScreenState extends State<NovelViewerScreen> {
                 valueListenable: isFetchingListData,
                 builder: (isFetchingListDataCtx, isFetchingListDataValue, _) {
                   if (isFetchingListDataValue) {
-                    return Container(
+                    return SizedBox(
                       width: container.maxWidth,
                       height: container.maxWidth,
                       child: Padding(
