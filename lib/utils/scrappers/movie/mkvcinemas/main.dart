@@ -1,10 +1,4 @@
-import 'dart:convert';
 
-import 'package:ak_nc/db/db.dart';
-import 'package:ak_nc/db/mainDb.dart';
-import 'package:ak_nc/utils/enum/NCStatus.dart';
-import 'package:ak_nc/utils/models/chapter_obj.dart';
-import 'package:ak_nc/utils/models/nc_obj.dart';
 import 'package:ak_nc/utils/models/scrapper_info_return_obj.dart';
 import 'package:dio/dio.dart';
 import 'package:http/http.dart' as http;

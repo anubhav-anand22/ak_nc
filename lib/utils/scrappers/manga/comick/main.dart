@@ -291,9 +291,9 @@ class CN_Class implements Scrapper {
 Future<ScrapperInfoReturnObj> getLatestInfoPageDataHelperFn(
   bool isLatest,
   String url,
-  String _baseUrl,
-  String _id,
-  MainNCTypes _type,
+  String baseUrl,
+  String id,
+  MainNCTypes type,
   DateTime now,
   NCObj? ncDbObj,
   AppDatabase db,
@@ -353,10 +353,10 @@ Future<ScrapperInfoReturnObj> getLatestInfoPageDataHelperFn(
     thumbnail: thumbnail,
     title: infoPageData["comic"]["title"] ?? '',
     description: infoPageData["comic"]["desc"] ?? "",
-    scrapperId: _id,
+    scrapperId: id,
     author: infoPageData["authors"][0]["name"],
     tags: tags,
-    scrapperNCType: _type,
+    scrapperNCType: type,
     status: status,
     lastReadChapId: ncDbObj?.lastReadChapId,
     createdAt: ncDbObj?.createdAt ?? now,
@@ -378,7 +378,7 @@ Future<ScrapperInfoReturnObj> getLatestInfoPageDataHelperFn(
   while (chapPage > 0) {
     print("--------------- $chapPage");
     final chapUri = Uri.parse(
-      "https://api.comick.fun/comic/${hid}/chapters?lang=en&tachiyomi=true&page=${chapPage}",
+      "https://api.comick.fun/comic/$hid/chapters?lang=en&tachiyomi=true&page=$chapPage",
     );
     var chapRes = await http.get(chapUri).timeout(const Duration(seconds: 6));
     if (chapRes.statusCode >= 300) {
@@ -426,8 +426,8 @@ Future<ScrapperInfoReturnObj> getLatestInfoPageDataHelperFn(
         NCId: url,
         isDownloaded: false,
         progress: 0,
-        scrapperId: _id,
-        scrapperNCType: _type,
+        scrapperId: id,
+        scrapperNCType: type,
         providerName: providerName,
         releaseDate: releaseDate == null ? null : DateTime.parse(releaseDate),
       );

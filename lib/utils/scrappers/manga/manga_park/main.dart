@@ -244,9 +244,9 @@ class CN_Class implements Scrapper {
 Future<ScrapperInfoReturnObj> getLatestInfoPageDataHelperFn(
   bool isLatest,
   String url,
-  String _baseUrl,
-  String _id,
-  MainNCTypes _type,
+  String baseUrl,
+  String id,
+  MainNCTypes type,
   DateTime now,
   NCObj? ncDbObj,
   AppDatabase db,
@@ -288,13 +288,13 @@ Future<ScrapperInfoReturnObj> getLatestInfoPageDataHelperFn(
   NCObj ncObj = NCObj(
     NCId: url,
     NCInfoPageLink: url,
-    thumbnail: "$_baseUrl${imgEl?.attributes["src"] ?? ''}",
+    thumbnail: "$baseUrl${imgEl?.attributes["src"] ?? ''}",
     title: imgEl?.attributes["alt"] ?? '',
     description: descEl?.text ?? "",
-    scrapperId: _id,
+    scrapperId: id,
     author: author,
     tags: tags,
-    scrapperNCType: _type,
+    scrapperNCType: type,
     status: status,
     lastReadChapId: ncDbObj?.lastReadChapId,
     createdAt: ncDbObj?.createdAt ?? now,
@@ -314,7 +314,7 @@ Future<ScrapperInfoReturnObj> getLatestInfoPageDataHelperFn(
   for (var chapEl in chapElList) {
     Element? aEl = chapEl.querySelector("a");
 
-    String chapUrl = '$_baseUrl${aEl?.attributes['href']}';
+    String chapUrl = '$baseUrl${aEl?.attributes['href']}';
     String chapName = aEl?.text ?? "";
     // String chapId = chapUrl.split("/").last;
     List<String> chapUrlParts = chapUrl.split("/");
@@ -346,8 +346,8 @@ Future<ScrapperInfoReturnObj> getLatestInfoPageDataHelperFn(
       NCId: url,
       isDownloaded: false,
       progress: 0,
-      scrapperId: _id,
-      scrapperNCType: _type,
+      scrapperId: id,
+      scrapperNCType: type,
       providerName: providerName,
       releaseDate: releaseDate,
     );

@@ -11,7 +11,6 @@ import 'package:html/parser.dart' as html_parser;
 import 'package:html/dom.dart';
 import '../../../models/scrapper_basic_obj.dart';
 import '../../../enum/MainNCTypes.dart';
-import '../../../abstract_class/Scrapper.dart';
 
 class CN_Class implements Scrapper {
   static const String _id = "READ_NOVEL_FULL";
@@ -224,9 +223,9 @@ class CN_Class implements Scrapper {
 Future<ScrapperInfoReturnObj> getLatestInfoPageDataHelperFn(
   bool isLatest,
   String url,
-  String _baseUrl,
-  String _id,
-  MainNCTypes _type,
+  String baseUrl,
+  String id,
+  MainNCTypes type,
   DateTime now,
   NCObj? ncDbObj,
   AppDatabase db,
@@ -315,10 +314,10 @@ Future<ScrapperInfoReturnObj> getLatestInfoPageDataHelperFn(
     thumbnail: imgEl?.attributes["src"] ?? '',
     title: imgEl?.attributes["alt"] ?? '',
     description: descEl?.text ?? "",
-    scrapperId: _id,
+    scrapperId: id,
     author: author,
     tags: tags,
-    scrapperNCType: _type,
+    scrapperNCType: type,
     status: status,
     lastReadChapId: ncDbObj?.lastReadChapId,
     createdAt: ncDbObj?.createdAt ?? now,
@@ -339,7 +338,7 @@ Future<ScrapperInfoReturnObj> getLatestInfoPageDataHelperFn(
     final chapElKey = chapElEnt.key;
     final chapEl = chapElEnt.value;
 
-    String chapUrl = '$_baseUrl${chapEl.attributes['href']}';
+    String chapUrl = '$baseUrl${chapEl.attributes['href']}';
     String chapName = chapEl.attributes['title'] ?? "";
     List<String> chapUrlParts = chapUrl.split("/");
     String chapId =
@@ -369,8 +368,8 @@ Future<ScrapperInfoReturnObj> getLatestInfoPageDataHelperFn(
       NCId: url,
       isDownloaded: false,
       progress: 0,
-      scrapperId: _id,
-      scrapperNCType: _type,
+      scrapperId: id,
+      scrapperNCType: type,
       providerName: null,
       releaseDate: null,
     );
