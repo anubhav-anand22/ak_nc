@@ -16,9 +16,9 @@ import '../../../abstract_class/Scrapper.dart';
 
 class CN_Class implements Scrapper {
   static const String _id = "COMICK";
-  static const String _baseUrl = "https://comick.io/";
+  static const String _baseUrl = "https://comick.art";
   static const String _displayName = "Comick";
-  static const String _thumbnail = "$_baseUrl/static/icons/unicorn-64.png";
+  static const String _thumbnail = "$_baseUrl/favicon.ico";
   static MainNCTypes get _type => MainNCTypes.COMIC;
 
   static final CN_Class _instance = CN_Class._internal();
@@ -82,12 +82,16 @@ class CN_Class implements Scrapper {
 
   @override
   Future<List<Scrapper_basic_obj>> search(String query) async {
-    final uri = Uri.parse("https://api.comick.fun/v1.0/search").replace(
+    final uri = Uri.parse("https://comick.art/api/search").replace(
       queryParameters: {
         'q': query,
-        "limit": "30",
+        "order_by": "created_at",
+        "order_direction": "desc",
+        "showAll": "false",
+        "exclude_mylist": "false",
         "page": "1",
-        "tachiyomi": "true",
+        "type": "tachiyomi",
+        // "type": "comic",
       },
     );
     print("uuuuuuuuuuuuuuuuuuuuuu $uri");
@@ -101,19 +105,22 @@ class CN_Class implements Scrapper {
 
     List<Scrapper_basic_obj> scrappedItems = [];
 
-    final searchJsonArr = jsonDecode(res.body);
+    final searchJson = jsonDecode(res.body);
+    final dataArr = searchJson["data"];
 
-    for (Map<String, dynamic> searchJson in searchJsonArr) {
-      String thumbnail =
-          searchJson["cover_url"] ??
-          "https://meo.comick.pictures/${searchJson["md_covers"][0]["b2key"]}";
+    for (Map<String, dynamic> data in dataArr) {
+      String thumbnail = data["default_thumbnail"];
+      //  ?? "https://meo.comick.pictures/${data["md_covers"][0]["b2key"]}";
+
+      // String thumbnail =
+      //     "https://cdn1.comicknew.pictures/${data["slug"] ?? ''}/covers/ec809bee.webp";
       print(thumbnail);
-      String name = searchJson["title"] ?? searchJson["md_titles"][0]["title"];
+      String name = data["title"] ?? data["titles"][0];
       scrappedItems.add(
         Scrapper_basic_obj(
           name: name,
           thumbnail: thumbnail,
-          link: "https://comick.io/comic/${searchJson["slug"] ?? ''}",
+          link: "$_baseUrl/comic/${data["slug"] ?? ''}",
           scrapperNCType: _type,
           scrapperId: _id,
         ),
@@ -207,10 +214,10 @@ class CN_Class implements Scrapper {
   }
 
   @override
-  Future<List<String>?> getImageUrls(String hid) async {
+  Future<List<String>?> getImageUrls(String imgApiUrl) async {
     try {
       List<String>? dbImgList = await DatabaseProvider.appDatabase.getImgList(
-        hid,
+        imgApiUrl,
       );
 
       print(dbImgList != null && dbImgList.isNotEmpty);
@@ -221,11 +228,22 @@ class CN_Class implements Scrapper {
           "--------------------------------------------------------------------------------- chche hit (img list) -------------------",
         );
         return dbImgList;
+      } else {
+        print(
+          "--------------------------------------------------------------------------------- chche miss (img list) -------------------",
+        );
       }
 
-      var res = await http
-          .get(Uri.parse("https://api.comick.fun/chapter/$hid?tachiyomi=true"))
-          .timeout(const Duration(seconds: 6));
+      print(imgApiUrl);
+
+      final uri = Uri.parse(
+        imgApiUrl,
+        // "https://comick.art/api/chapter/$hid?tachiyomi=true",
+      );
+
+      print(uri);
+
+      var res = await http.get(uri).timeout(const Duration(seconds: 20));
 
       print(res.statusCode);
 
@@ -272,7 +290,7 @@ class CN_Class implements Scrapper {
       //   }
       // }
 
-      await DatabaseProvider.appDatabase.setImgList(hid, imgList);
+      await DatabaseProvider.appDatabase.setImgList(imgApiUrl, imgList);
 
       return imgList;
     } catch (e) {
@@ -282,7 +300,10 @@ class CN_Class implements Scrapper {
   }
 
   @override
-  Future<(String?, List<String>?)> getNovelParas(String url, CancelToken? cancelToken) {
+  Future<(String?, List<String>?)> getNovelParas(
+    String url,
+    CancelToken? cancelToken,
+  ) {
     // TODO: implement getNovelParas
     throw UnimplementedError();
   }
@@ -299,11 +320,9 @@ Future<ScrapperInfoReturnObj> getLatestInfoPageDataHelperFn(
   AppDatabase db,
 ) async {
   String slug = url.split("?").first.split("/").last;
-  final infoUri = Uri.parse(
-    "https://api.comick.fun/comic/$slug?tachiyomi=true",
-  );
+  final infoUri = Uri.parse("https://comick.art/comic/$slug");
   // final infoUri = Uri.parse("https://api.comick.fun/comic/apZ8Lura/chapters?lang=all&tachiyomi=true&page=1");
-  var res = await http.get(infoUri).timeout(const Duration(seconds: 6));
+  var res = await http.get(infoUri).timeout(const Duration(seconds: 20));
 
   print(res.statusCode);
 
@@ -311,39 +330,72 @@ Future<ScrapperInfoReturnObj> getLatestInfoPageDataHelperFn(
     throw Exception("comick http error code : ${res.statusCode}");
   }
 
-  final infoPageData = jsonDecode(res.body);
+  // final infoPageData = jsonDecode(res.body);
+  Document document = html_parser.parse(res.body);
 
-  String hid = infoPageData["comic"]["hid"];
-  String thumbnail =
-      infoPageData["comic"]["cover_url"] ??
-      "https://meo.comick.pictures/${infoPageData["comic"]["md_covers"][0]["b2key"]}";
+  // String hid = infoPageData["comic"]["hid"];
+  final thumbnailImgList = document.querySelectorAll("img.object-top");
 
-  print("--------------- $hid");
+  String thumbnail = "";
+  String title = "";
+
+  for (var thumbnailImg in thumbnailImgList) {
+    if (thumbnailImg.attributes["src"] != null) {
+      thumbnail = thumbnailImg.attributes["src"] ?? "";
+      title = thumbnailImg.attributes["alt"] ?? "";
+    }
+  }
+
+  print(thumbnail);
+
+  // String thumbnail =
+  //     infoPageData["comic"]["cover_url"] ??
+  //     "https://meo.comick.pictures/${infoPageData["comic"]["md_covers"][0]["b2key"]}";
+
+  // print("--------------- $hid");
   print("--------------- $thumbnail");
 
   // String tags = "";
 
-  List<dynamic> tagList = infoPageData["comic"]["md_comic_md_genres"];
+  List<dynamic> tagList = [];
+
+  // for (var tagEl in document.querySelectorAll("div.col-span-3 > ul > li")) {
+  //   tagList.add(tagEl.text.trim().toLowerCase());
+  // }
 
   // for (var tag in tagList) {
   //   tags += "${tag["md_genres"]["name"]},";
   // }
 
-  String tags = tagList.map((tag) => tag["md_genres"]["name"]).join(",");
+  String tags = tagList.join(",");
 
   print("--------------- $tags");
 
-  int StatusNum = infoPageData["comic"]["status"];
+  String author = "";
 
-  NCStatus status = StatusNum == 2
-      ? NCStatus.completed
-      : StatusNum == 1
-      ? NCStatus.onGoing
-      : StatusNum == 4
-      ? NCStatus.paused
-      : StatusNum == 3
-      ? NCStatus.canceled
-      : NCStatus.unknown;
+  for (var tr in document.querySelectorAll("table.mt-3 tr")) {
+    final firstTd = (tr.querySelector("td")?.text ?? "").trim().toLowerCase();
+    final secondTd = (tr.querySelector("td:nth-child(2)")?.text ?? "")
+        .trim()
+        .toLowerCase();
+    if (firstTd == "authors:") {
+      author = secondTd;
+    }
+  }
+
+  // int StatusNum = infoPageData["comic"]["status"];
+
+  // NCStatus status = StatusNum == 2
+  //     ? NCStatus.completed
+  //     : StatusNum == 1
+  //     ? NCStatus.onGoing
+  //     : StatusNum == 4
+  //     ? NCStatus.paused
+  //     : StatusNum == 3
+  //     ? NCStatus.canceled
+  //     : NCStatus.unknown;
+
+  NCStatus status = NCStatus.unknown;
 
   print("--------------- $status");
 
@@ -351,10 +403,10 @@ Future<ScrapperInfoReturnObj> getLatestInfoPageDataHelperFn(
     NCId: url,
     NCInfoPageLink: url,
     thumbnail: thumbnail,
-    title: infoPageData["comic"]["title"] ?? '',
-    description: infoPageData["comic"]["desc"] ?? "",
+    title: title,
+    description: document.querySelector("div.comic-desc")?.text ?? "",
     scrapperId: id,
-    author: infoPageData["authors"][0]["name"],
+    author: author,
     tags: tags,
     scrapperNCType: type,
     status: status,
@@ -378,15 +430,15 @@ Future<ScrapperInfoReturnObj> getLatestInfoPageDataHelperFn(
   while (chapPage > 0) {
     print("--------------- $chapPage");
     final chapUri = Uri.parse(
-      "https://api.comick.fun/comic/$hid/chapters?lang=en&tachiyomi=true&page=$chapPage",
+      "https://comick.art/api/comics/$slug/chapter-list?page=$chapPage",
     );
-    var chapRes = await http.get(chapUri).timeout(const Duration(seconds: 6));
+    var chapRes = await http.get(chapUri).timeout(const Duration(seconds: 20));
     if (chapRes.statusCode >= 300) {
-      throw Exception("comick http error code : ${res.statusCode}");
+      throw Exception("comick http error code : ${chapRes.statusCode}");
     }
     final chapData = jsonDecode(chapRes.body);
     // print("--------------- ${chapRes.body.substring(0, 10)}");
-    List<dynamic> chapList = chapData["chapters"];
+    List<dynamic> chapList = chapData["data"];
     print("--------------- ${chapList.length}");
     if (chapList.length < 60) {
       chapPage = -1;
@@ -418,7 +470,9 @@ Future<ScrapperInfoReturnObj> getLatestInfoPageDataHelperFn(
       print("----------releaseDate----- $releaseDate");
       // int? chapSortNum = int.tryParse(chapNum ?? "a");
       var chapObj = ChapterObj(
-        chapUrl: hid,
+        chapUrl:
+            "$baseUrl/api/comics/$slug/$hid-chapter-$chapNum-${jsonChapObj?["lang"]}",
+        // "https://comick.art/api/comics/$slug/$hid-chapter-$chapNum-${jsonChapObj?["lang"]}",
         chapName: title,
         chapId: hid,
         chapSortNum: sortNum,
@@ -555,6 +609,65 @@ Future<ScrapperInfoReturnObj> getLatestInfoPageDataHelperFn(
   //   latestChaps: latestChapObjList,
   // );
 }
+
+// void getChapters(String url, List<String> chapNumList) async {
+//   final chapUri = Uri.parse(url);
+//   var chapRes = await http.get(chapUri).timeout(const Duration(seconds: 6));
+//   if (chapRes.statusCode >= 300) {
+//     throw Exception("comick http error code : ${chapRes.statusCode}");
+//   }
+//   final chapData = jsonDecode(chapRes.body);
+//   // print("--------------- ${chapRes.body.substring(0, 10)}");
+//   List<dynamic> chapList = chapData["data"];
+
+//   // print(chapList.length);
+
+//   // chapList.sort((a,b) => b?["group_name"]?[0]?.toString().trim().toLowerCase() == "official" ? 1 : -1);
+
+//   // print(chapList.length);
+//   for (var jsonChapObj in chapList) {
+//     String? chapNum = jsonChapObj?["chap"];
+
+//     if (chapNumList.contains(chapNum)) {
+//       continue;
+//     } else {
+//       chapNumList.add(chapNum ?? "");
+//     }
+//     String hid = jsonChapObj["hid"];
+//     print("-----------hid---- $hid");
+//     String title = "${chapNum ?? ""} ${jsonChapObj?["title"] ?? "NO TITLE"}";
+//     print("----------title----- $title");
+//     String? providerName = jsonChapObj?["group_name"]?[0];
+//     print("---------providerName------ $providerName");
+//     String? releaseDate =
+//         jsonChapObj?["publish_at"] ?? jsonChapObj?["created_at"];
+//     print("----------releaseDate----- $releaseDate");
+//     // int? chapSortNum = int.tryParse(chapNum ?? "a");
+//     var chapObj = ChapterObj(
+//       chapUrl: hid,
+//       chapName: title,
+//       chapId: hid,
+//       chapSortNum: sortNum,
+//       // chapSortNum: chapSortNum ?? count,
+//       NCId: url,
+//       isDownloaded: false,
+//       progress: 0,
+//       scrapperId: id,
+//       scrapperNCType: type,
+//       providerName: providerName,
+//       releaseDate: releaseDate == null ? null : DateTime.parse(releaseDate),
+//     );
+
+//     if (!(await db.doesCapExists(hid))) {
+//       latestChapObjList.add(chapObj);
+//     }
+
+//     chapObjList.add(chapObj);
+//     sortNum++;
+//   }
+
+//   db.insertChapterList(chapObjList);
+// }
 
 /*
 
