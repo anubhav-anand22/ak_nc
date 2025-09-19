@@ -462,39 +462,54 @@ Future<ScrapperInfoReturnObj> getLatestInfoPageDataHelperFn(
       String hid = jsonChapObj["hid"];
       print("-----------hid---- $hid");
       String title = "${chapNum ?? ""} ${jsonChapObj?["title"] ?? "NO TITLE"}";
-      print("----------title----- $title");
+      // print("----------title----- $title");
       String? providerName = jsonChapObj?["group_name"]?[0];
-      print("---------providerName------ $providerName");
+      // print("---------providerName------ $providerName");
       String? releaseDate =
           jsonChapObj?["publish_at"] ?? jsonChapObj?["created_at"];
-      print("----------releaseDate----- $releaseDate");
+      // print("----------releaseDate----- $releaseDate");
       // int? chapSortNum = int.tryParse(chapNum ?? "a");
-      var chapObj = ChapterObj(
-        chapUrl:
-            "$baseUrl/api/comics/$slug/$hid-chapter-$chapNum-${jsonChapObj?["lang"]}",
-        // "https://comick.art/api/comics/$slug/$hid-chapter-$chapNum-${jsonChapObj?["lang"]}",
-        chapName: title,
-        chapId: hid,
-        chapSortNum: sortNum,
-        // chapSortNum: chapSortNum ?? count,
-        NCId: url,
-        isDownloaded: false,
-        progress: 0,
-        scrapperId: id,
-        scrapperNCType: type,
-        providerName: providerName,
-        releaseDate: releaseDate == null ? null : DateTime.parse(releaseDate),
-      );
 
-      if (!(await db.doesCapExists(hid))) {
+      final chapObjFromDb = await db.getChapter(hid);
+
+      print(chapObjFromDb == null);
+      print(chapObjFromDb?.chapId);
+      print(chapObjFromDb?.progress);
+      print("${chapObjFromDb?.chapName} - ${chapObjFromDb?.providerName}");
+
+      if (chapObjFromDb == null) {
+        final chapObj = ChapterObj(
+          chapUrl:
+              "$baseUrl/api/comics/$slug/$hid-chapter-$chapNum-${jsonChapObj?["lang"]}",
+          // "https://comick.art/api/comics/$slug/$hid-chapter-$chapNum-${jsonChapObj?["lang"]}",
+          chapName: title,
+          chapId: hid,
+          chapSortNum: sortNum,
+          // chapSortNum: chapSortNum ?? count,
+          NCId: url,
+          isDownloaded: false,
+          progress: 0,
+          scrapperId: id,
+          scrapperNCType: type,
+          providerName: providerName,
+          releaseDate: releaseDate == null ? null : DateTime.parse(releaseDate),
+        );
+
         latestChapObjList.add(chapObj);
+        chapObjList.add(chapObj);
+      } else {
+        chapObjList.add(chapObjFromDb);
       }
 
-      chapObjList.add(chapObj);
+      // if (!(await db.doesCapExists(hid))) {
+      //   latestChapObjList.add(chapObj);
+      // }
+
+      // chapObjList.add(chapObj);
       sortNum++;
     }
 
-    db.insertChapterList(chapObjList);
+    db.insertChapterList(latestChapObjList);
   }
 
   return ScrapperInfoReturnObj(

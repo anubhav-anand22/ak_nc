@@ -44,7 +44,9 @@ class CN_Class implements Scrapper {
 
   @override
   Future<List<Scrapper_basic_obj>> getLatest() async {
-    var res = await http.get(Uri.parse("https://mangapark.io/latest/2")).timeout(const Duration(seconds: 6));
+    var res = await http
+        .get(Uri.parse("https://mangapark.io/latest/2"))
+        .timeout(const Duration(seconds: 6));
 
     print(res.statusCode);
 
@@ -83,7 +85,9 @@ class CN_Class implements Scrapper {
     final uri = Uri.parse(
       "https://mangapark.io/search",
     ).replace(queryParameters: {'word': query});
-    var res = await http.get(uri, headers: {'Cookie': 'nsfw=2;'}).timeout(const Duration(seconds: 6));
+    var res = await http
+        .get(uri, headers: {'Cookie': 'nsfw=2;'})
+        .timeout(const Duration(seconds: 6));
 
     print(res.statusCode);
 
@@ -191,7 +195,9 @@ class CN_Class implements Scrapper {
         return dbImgList;
       }
 
-      var res = await http.get(Uri.parse(chapUrl)).timeout(const Duration(seconds: 6));
+      var res = await http
+          .get(Uri.parse(chapUrl))
+          .timeout(const Duration(seconds: 6));
 
       print(res.statusCode);
 
@@ -235,7 +241,10 @@ class CN_Class implements Scrapper {
   }
 
   @override
-  Future<(String?, List<String>?)> getNovelParas(String url, CancelToken? cancelToken) {
+  Future<(String?, List<String>?)> getNovelParas(
+    String url,
+    CancelToken? cancelToken,
+  ) {
     // TODO: implement getNovelParas
     throw UnimplementedError();
   }
@@ -253,7 +262,9 @@ Future<ScrapperInfoReturnObj> getLatestInfoPageDataHelperFn(
 ) async {
   print('--------------------------------- getting date 2 isLatest: $isLatest');
   final uri = Uri.parse(url);
-  var res = await http.get(uri, headers: {'Cookie': 'nsfw=2;'}).timeout(const Duration(seconds: 6));
+  var res = await http
+      .get(uri, headers: {'Cookie': 'nsfw=2;'})
+      .timeout(const Duration(seconds: 6));
 
   print(res.statusCode);
 
@@ -338,25 +349,48 @@ Future<ScrapperInfoReturnObj> getLatestInfoPageDataHelperFn(
       releaseDate = DateTime.fromMillisecondsSinceEpoch(epochMillis);
     }
 
-    var chapObj = ChapterObj(
-      chapUrl: chapUrl,
-      chapName: chapName,
-      chapId: chapId,
-      chapSortNum: chapSortNum,
-      NCId: url,
-      isDownloaded: false,
-      progress: 0,
-      scrapperId: id,
-      scrapperNCType: type,
-      providerName: providerName,
-      releaseDate: releaseDate,
-    );
+    final chapObjFromDb = await db.getChapter(chapId);
 
-    if (!(await db.doesCapExists(chapId))) {
+    if (chapObjFromDb == null) {
+      final chapObj = ChapterObj(
+        chapUrl: chapUrl,
+        chapName: chapName,
+        chapId: chapId,
+        chapSortNum: chapSortNum,
+        NCId: url,
+        isDownloaded: false,
+        progress: 0,
+        scrapperId: id,
+        scrapperNCType: type,
+        providerName: providerName,
+        releaseDate: releaseDate,
+      );
+
       latestChapObjList.add(chapObj);
+      chapObjList.add(chapObj);
+    } else {
+      chapObjList.add(chapObjFromDb);
     }
 
-    chapObjList.add(chapObj);
+    // var chapObj = ChapterObj(
+    //   chapUrl: chapUrl,
+    //   chapName: chapName,
+    //   chapId: chapId,
+    //   chapSortNum: chapSortNum,
+    //   NCId: url,
+    //   isDownloaded: false,
+    //   progress: 0,
+    //   scrapperId: id,
+    //   scrapperNCType: type,
+    //   providerName: providerName,
+    //   releaseDate: releaseDate,
+    // );
+
+    // if (!(await db.doesCapExists(chapId))) {
+    //   latestChapObjList.add(chapObj);
+    // }
+
+    // chapObjList.add(chapObj);
   }
 
   db.insertChapterList(chapObjList);

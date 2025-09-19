@@ -360,25 +360,48 @@ Future<ScrapperInfoReturnObj> getLatestInfoPageDataHelperFn(
     //   releaseDate = DateTime.fromMillisecondsSinceEpoch(epochMillis);
     // }
 
-    var chapObj = ChapterObj(
-      chapUrl: chapUrl,
-      chapName: chapName,
-      chapId: chapId,
-      chapSortNum: chapSortNum,
-      NCId: url,
-      isDownloaded: false,
-      progress: 0,
-      scrapperId: id,
-      scrapperNCType: type,
-      providerName: null,
-      releaseDate: null,
-    );
+    final chapObjFromDb = await db.getChapter(chapId);
 
-    if (!(await db.doesCapExists(chapId))) {
+    if (chapObjFromDb == null) {
+      final chapObj = ChapterObj(
+        chapUrl: chapUrl,
+        chapName: chapName,
+        chapId: chapId,
+        chapSortNum: chapSortNum,
+        NCId: url,
+        isDownloaded: false,
+        progress: 0,
+        scrapperId: id,
+        scrapperNCType: type,
+        providerName: null,
+        releaseDate: null,
+      );
+
       latestChapObjList.add(chapObj);
+      chapObjList.add(chapObj);
+    } else {
+      chapObjList.add(chapObjFromDb);
     }
 
-    chapObjList.add(chapObj);
+    // var chapObj = ChapterObj(
+    //   chapUrl: chapUrl,
+    //   chapName: chapName,
+    //   chapId: chapId,
+    //   chapSortNum: chapSortNum,
+    //   NCId: url,
+    //   isDownloaded: false,
+    //   progress: 0,
+    //   scrapperId: id,
+    //   scrapperNCType: type,
+    //   providerName: null,
+    //   releaseDate: null,
+    // );
+
+    // if (!(await db.doesCapExists(chapId))) {
+    //   latestChapObjList.add(chapObj);
+    // }
+
+    // chapObjList.add(chapObj);
   }
 
   db.insertChapterList(chapObjList);

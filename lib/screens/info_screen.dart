@@ -602,6 +602,14 @@ class _InfoScreenState extends State<InfoScreen> {
                                             tag:
                                                 widget.simpleInitData.thumbnail,
                                             child: CachedNetworkImage(
+                                              httpHeaders: {
+                                                "Referer":
+                                                    "${scrappers[ncObj?.scrapperNCType]?[ncObj?.scrapperId]?.baseUrl}/",
+                                                "User-Agent":
+                                                    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36",
+                                                "Accept":
+                                                    "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7",
+                                              },
                                               fit: BoxFit.cover,
                                               imageUrl:
                                                   ncObj?.thumbnail ??

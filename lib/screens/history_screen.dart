@@ -2,6 +2,7 @@ import 'package:ak_nc/db/db.dart';
 import 'package:ak_nc/screens/info_screen.dart';
 import 'package:ak_nc/utils/models/ncAndChapCombined.dart';
 import 'package:ak_nc/utils/models/scrapper_basic_obj.dart';
+import 'package:ak_nc/utils/scrappers/main.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -123,6 +124,14 @@ class _HistoryScreenState extends State<HistoryScreen> {
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(8),
                           child: CachedNetworkImage(
+                            httpHeaders: {
+                              "Referer":
+                                  "${scrappers[ncObj.scrapperNCType]?[ncObj.scrapperId]?.baseUrl}/",
+                              "User-Agent":
+                                  "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36",
+                              "Accept":
+                                  "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7",
+                            },
                             imageUrl: thumbnail,
                             fit: BoxFit.cover,
                           ),
