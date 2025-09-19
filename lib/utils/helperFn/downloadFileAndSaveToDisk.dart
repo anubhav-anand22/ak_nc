@@ -9,8 +9,14 @@ Future<String?> downloadFileAndSaveToDisk({
   required String filePath,
   required CancelToken cancelToken,
   void Function(int r, int t)? onProgress,
+  String? referer,
 }) async {
   final request = http.Request('GET', Uri.parse(imgUrl));
+
+  if (referer != null) {
+    request.headers["Referer"] = referer;
+  }
+
   final response = await http.Client().send(request);
 
   if (response.statusCode >= 300) {

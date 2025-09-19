@@ -8,6 +8,7 @@ Future<String> downloadAndSaveImageWithProgress({
   required String imageUrl,
   required void Function(int received, int total) onProgress,
   required CancelToken cancelToken,
+  String? referer,
 }) async {
   final filename = getFilteredFileName(imageUrl);
   final baseDir = await getApplicationDocumentsDirectory();
@@ -78,7 +79,8 @@ Future<String> downloadAndSaveImageWithProgress({
       imgUrl: imageUrl,
       filePath: imgFilePath,
       cancelToken: cancelToken,
-      onProgress: onProgress
+      onProgress: onProgress,
+      referer: referer,
     );
     if (url == null) {
       throw Exception("No img url");

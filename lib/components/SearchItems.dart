@@ -1,6 +1,7 @@
 import 'package:ak_nc/components/ImageTileCard.dart';
 import 'package:ak_nc/utils/helperClass/PersistentLogger.dart';
 import 'package:ak_nc/utils/helperFn/showConfirmationDialog.dart';
+import 'package:ak_nc/utils/scrappers/main.dart';
 import 'package:flutter/material.dart';
 import 'package:ak_nc/utils/abstract_class/Scrapper.dart';
 import 'package:ak_nc/utils/models/scrapper_basic_obj.dart';
@@ -68,6 +69,7 @@ class _SearchItemsState extends State<SearchItems> {
               width: 120, // <-- Constrain width to avoid infinite constraints
               margin: const EdgeInsets.all(8),
               child: ImageTitleCard(
+                referer: "${widget.scrapper.baseUrl}/",
                 imageUrl: item.thumbnail,
                 title: item.name,
                 onTap: () async {
@@ -88,9 +90,7 @@ class _SearchItemsState extends State<SearchItems> {
                       );
                     } else {
                       await Clipboard.setData(ClipboardData(text: item.link));
-                      Fluttertoast.showToast(
-                        msg: "Copied url ✅",
-                      );
+                      Fluttertoast.showToast(msg: "Copied url ✅");
                     }
                   } else {
                     Navigator.push(

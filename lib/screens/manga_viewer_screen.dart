@@ -78,7 +78,9 @@ class _MangaViewerScreenState extends State<MangaViewerScreen> {
                 leading: Icon(Icons.share),
                 title: Text("Download"),
                 onTap: () async {
-                  Fluttertoast.showToast(msg: '⌛ Downloading image "$filename"');
+                  Fluttertoast.showToast(
+                    msg: '⌛ Downloading image "$filename"',
+                  );
                   CancelToken cancelToken = CancelToken();
                   cancelTokenArr.add(cancelToken);
                   final filePath = await downloadAndSaveImageWithProgress(
@@ -151,10 +153,13 @@ class _MangaViewerScreenState extends State<MangaViewerScreen> {
           final url = msg.message;
           final cancelToken = CancelToken();
           cancelTokenArr.add(cancelToken);
+          final chapterObj = widget.chapObjList[currentIndex];
           final lUrl = await downloadAndSaveImageWithProgress(
             imageUrl: url,
             onProgress: (r, t) {},
             cancelToken: cancelToken,
+            referer:
+                "${scrappers[chapterObj.scrapperNCType]?[chapterObj.scrapperId]?.baseUrl}/",
           );
           print("lUrl =====> $lUrl");
           final file = File(lUrl);
