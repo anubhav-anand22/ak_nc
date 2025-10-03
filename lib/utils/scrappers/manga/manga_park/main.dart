@@ -274,7 +274,7 @@ Future<ScrapperInfoReturnObj> getLatestInfoPageDataHelperFn(
 
   Document document = html_parser.parse(res.body);
 
-  Element? imgEl = document.querySelector("img");
+  Element? imgEl = document.querySelector("main div.flex img");
   Element? descEl = document.querySelector(".prose");
   String statusElTxt =
       document.querySelector("main span.font-bold.uppercase")?.text ?? "";
@@ -296,11 +296,16 @@ Future<ScrapperInfoReturnObj> getLatestInfoPageDataHelperFn(
     "main div div div div.group div.px-2",
   );
 
+  final oldDbNcObj = await db.getNC(url);
+
+  String title = (imgEl?.attributes["alt"] ?? '').trim();
+  String thumbnail = ("$baseUrl${imgEl?.attributes["src"] ?? ''}").trim();
+
   NCObj ncObj = NCObj(
     NCId: url,
     NCInfoPageLink: url,
-    thumbnail: "$baseUrl${imgEl?.attributes["src"] ?? ''}",
-    title: imgEl?.attributes["alt"] ?? '',
+    thumbnail: (thumbnail.isEmpty ? oldDbNcObj?.thumbnail : thumbnail) ?? "",
+    title: (title.isEmpty ? oldDbNcObj?.title : title) ?? "",
     description: descEl?.text ?? "",
     scrapperId: id,
     author: author,
