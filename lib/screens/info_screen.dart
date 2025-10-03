@@ -18,6 +18,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:fluttertoast/fluttertoast.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:intl/intl.dart';
 // needed for PopScope and related APIs
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
@@ -94,6 +95,23 @@ class _InfoScreenState extends State<InfoScreen> {
       index: 0,
       duration: Duration(milliseconds: 500),
     );
+  }
+
+  void _scrollToCurrentChap() {
+    String? lastReadChapId = ncObj?.lastReadChapId;
+
+    if (lastReadChapId != null) {
+      int index = chapObjList.value.indexWhere(
+        (e) => e.chapObj.chapId == lastReadChapId,
+      );
+
+      if (index != -1) {
+        _itemScrollController.scrollTo(
+          index: index,
+          duration: Duration(milliseconds: 500),
+        );
+      }
+    }
   }
 
   Future<void> loadData(bool isLatest) async {
@@ -341,22 +359,37 @@ class _InfoScreenState extends State<InfoScreen> {
               floatingActionButton: ValueListenableBuilder(
                 valueListenable: showUpArrow,
                 builder: (context, showUpArrowS, _) {
-                  return FloatingActionButton(
-                    elevation: 1,
-                    backgroundColor: appColors.primary,
-                    onPressed: () {
-                      if (showUpArrowS) {
-                        _scrollToTop();
-                      } else {
-                        openLastReadChap();
-                      }
-                    },
-                    child: showUpArrowS
-                        ? Icon(Icons.arrow_upward, color: appColors.primaryTxt)
-                        : Icon(
-                            Icons.play_arrow,
-                            color: appColors.primaryTxt,
-                          ), // or any other icon
+                  return Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      FloatingActionButton.small(
+                        onPressed: _scrollToCurrentChap,
+                        elevation: 1,
+                        backgroundColor: appColors.primary,
+                        child: Icon(FontAwesomeIcons.crosshairs),
+                      ),
+                      SizedBox(height: 12),
+                      FloatingActionButton(
+                        elevation: 1,
+                        backgroundColor: appColors.primary,
+                        onPressed: () {
+                          if (showUpArrowS) {
+                            _scrollToTop();
+                          } else {
+                            openLastReadChap();
+                          }
+                        },
+                        child: showUpArrowS
+                            ? Icon(
+                                Icons.arrow_upward,
+                                color: appColors.primaryTxt,
+                              )
+                            : Icon(
+                                Icons.play_arrow,
+                                color: appColors.primaryTxt,
+                              ), // or any other icon
+                      ),
+                    ],
                   );
                 },
               ),
@@ -869,6 +902,9 @@ class _InfoScreenState extends State<InfoScreen> {
                                 chapObjListS: chapObjListS,
                                 chapter: chapter,
                                 dateStr: dateStr,
+                                isCurrentChap:
+                                    chapter.chapObj.chapId ==
+                                    (ncObj?.lastReadChapId ?? ""),
                               );
                             }
                           },
@@ -893,6 +929,7 @@ class ChapTileItem extends StatefulWidget {
   final ChapterObjWithGlobalKey chapter;
   final String? dateStr;
   final AppColors appColors;
+  final bool isCurrentChap;
 
   const ChapTileItem({
     required this.toggleSelection,
@@ -904,6 +941,7 @@ class ChapTileItem extends StatefulWidget {
     required this.chapter,
     required this.dateStr,
     required this.appColors,
+    required this.isCurrentChap,
     super.key,
   });
 
@@ -1075,7 +1113,7 @@ class _ChapTileItemState extends State<ChapTileItem> {
       onLongPress: () {
         widget.toggleSelection(widget.index, widget.selectedS);
       },
-
+      tileColor: widget.isCurrentChap ? widget.appColors.card : null,
       onTap: () {
         if (widget.selected.value.isEmpty) {
           Navigator.push(
@@ -1101,13 +1139,23 @@ class _ChapTileItemState extends State<ChapTileItem> {
           : null,
       title: Text(
         '${widget.chapter.chapObj.progress > 2 ? '(${widget.chapter.chapObj.progress}%) ' : ''}${widget.chapter.chapObj.chapName}',
-        style: TextStyle(color: widget.appColors.cardTxt),
+        style: TextStyle(
+          color: widget.appColors.cardTxt,
+          fontWeight: widget.isCurrentChap
+              ? FontWeight.bold
+              : FontWeight.normal,
+        ),
       ),
       subtitle:
           widget.chapter.chapObj.providerName != null || widget.dateStr != null
           ? Text(
               '${widget.chapter.chapObj.providerName ?? ''}\n${widget.dateStr}',
-              style: TextStyle(color: widget.appColors.cardTxt),
+              style: TextStyle(
+                color: widget.appColors.cardTxt,
+                fontWeight: widget.isCurrentChap
+                    ? FontWeight.bold
+                    : FontWeight.normal,
+              ),
               textScaler: TextScaler.linear(0.8),
             )
           : null,
