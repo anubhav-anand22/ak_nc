@@ -306,6 +306,20 @@ class AppDatabase extends _$AppDatabase {
     }
   }
 
+  Future<bool> getIsNCFavByLink(String link) async {
+    try {
+      final ncTableObj =
+          await (select(nCTable)
+                ..where((tbl) => tbl.NCInfoPageLink.equals(link))
+                ..limit(1))
+              .getSingleOrNull();
+      return ncTableObj?.isFav ?? false;
+    } catch (e) {
+      logger?.error("DB ERROR", e);
+      return false;
+    }
+  }
+
   Future<int> setNCFav(String NCId, bool val) async {
     try {
       return await (update(nCTable)..where((tbl) => tbl.NCId.equals(NCId)))
