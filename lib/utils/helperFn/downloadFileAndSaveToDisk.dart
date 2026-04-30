@@ -11,41 +11,46 @@ Future<String?> downloadFileAndSaveToDisk({
   void Function(int r, int t)? onProgress,
   String? referer,
 }) async {
-  final request = http.Request('GET', Uri.parse(imgUrl));
-
-  if (referer != null) {
-    request.headers["Referer"] = referer;
-  }
-
-  final response = await http.Client().send(request);
-
-  if (response.statusCode >= 300) {
-    throw HttpException('Failed to download file', uri: Uri.parse(imgUrl));
-  }
-
-  final total = response.contentLength ?? 0;
-  int received = 0;
-
-  final file = File(filePath);
-  final sink = file.openWrite();
-
+  final client = http.Client();
   try {
-    await for (final chunk in response.stream) {
-      if (cancelToken.isCancelled) {
-        await sink.close();
-        await file.delete(); // cleanup
-        throw Exception("Download cancelled");
-      }
+    final request = http.Request('GET', Uri.parse(imgUrl));
 
-      received += chunk.length;
-      sink.add(chunk);
-
-      if (total != 0 && onProgress != null) {
-        onProgress(received, total);
-      }
+    if (referer != null) {
+      request.headers["Referer"] = referer;
     }
-    return filePath;
+
+    final response = await client.send(request);
+
+    if (response.statusCode >= 300) {
+      throw HttpException('Failed to download file', uri: Uri.parse(imgUrl));
+    }
+
+    final total = response.contentLength ?? 0;
+    int received = 0;
+
+    final file = File(filePath);
+    final sink = file.openWrite();
+
+    try {
+      await for (final chunk in response.stream) {
+        if (cancelToken.isCancelled) {
+          await sink.close();
+          await file.delete(); // cleanup
+          throw Exception("Download cancelled");
+        }
+
+        received += chunk.length;
+        sink.add(chunk);
+
+        if (total != 0 && onProgress != null) {
+          onProgress(received, total);
+        }
+      }
+      return filePath;
+    } finally {
+      await sink.close();
+    }
   } finally {
-    await sink.close();
+    client.close();
   }
 }

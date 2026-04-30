@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'package:flutter/services.dart';
 
 import 'package:ak_nc/db/db.dart';
 import 'package:ak_nc/screens/history_screen.dart';
@@ -75,8 +75,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.detached ||
-        state == AppLifecycleState.inactive) {
+    if (state == AppLifecycleState.detached) {
       DatabaseProvider.closeAll(); // ✅ Handle background/kill events
     }
   }
@@ -118,9 +117,8 @@ class _BottomTabNavigationState extends State<BottomTabNavigation> {
 
     if ((isFirstInit == null || isFirstInit == true) && mounted) {
       if (await showInitialDisclaimer(context) == false) {
-        // SystemNavigator.pop();
         await DatabaseProvider.closeAll();
-        exit(0);
+        SystemNavigator.pop();
       } else {
         pref.setBool("IS_FIRST_INIT", false);
       }

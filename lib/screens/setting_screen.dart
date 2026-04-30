@@ -158,6 +158,35 @@ class _SettingScreenState extends State<SettingScreen> {
             ),
             SettingBtnTile(
               appColors: appColors,
+              txt: "Compact database",
+              iconData: Icons.compress,
+              onClick: () async {
+                try {
+                  final orphansDeleted = await DatabaseProvider
+                      .appDatabase
+                      .cleanOrphanedFiles();
+                  await DatabaseProvider.appDatabase.compactDatabase();
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          'Database compacted ✅ ($orphansDeleted orphaned files removed)',
+                        ),
+                      ),
+                    );
+                  }
+                } catch (e) {
+                  print(e);
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('Error compacting: $e')),
+                    );
+                  }
+                }
+              },
+            ),
+            SettingBtnTile(
+              appColors: appColors,
               txt: "Clear cache",
               iconData: Icons.delete_forever_outlined,
               onClick: () => clearCache(context),

@@ -75,19 +75,33 @@ class PersistentLogger {
 
     final logFile = File('${directory.path}/app_logs.log');
 
+    // Log rotation: if file exceeds 5MB, rotate
+    if (await logFile.exists()) {
+      final size = await logFile.length();
+      if (size > 5 * 1024 * 1024) {
+        final oldLog = File('${directory.path}/app_logs.old.log');
+        if (await oldLog.exists()) await oldLog.delete();
+        await logFile.rename(oldLog.path);
+        // Create a fresh log file
+        await File('${directory.path}/app_logs.log').create();
+      }
+    }
+
+    final rotatedLogFile = File('${directory.path}/app_logs.log');
+
     final logger = Logger(
       filter: debugMode ? DevelopmentFilter() : ProductionFilter(),
       printer: _SingleLinePrinter(),
-      output: _FileOutput(file: logFile),
+      output: _FileOutput(file: rotatedLogFile),
     );
 
     // Append start marker
-    await logFile.writeAsString(
+    await rotatedLogFile.writeAsString(
       '=== Logging started at ${DateTime.now()} ===\n',
       mode: FileMode.append,
     );
 
-    return PersistentLogger._(logFile, logger);
+    return PersistentLogger._(rotatedLogFile, logger);
   }
 
   // Logging methods

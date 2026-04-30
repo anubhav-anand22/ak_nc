@@ -29,6 +29,7 @@ class DownloadAndDeleteComic {
     required void Function() onCanceled,
     required CancelToken cancelToken,
   }) async {
+    bool hasError = false;
     try {
       final list = await scrappers[chapObj.scrapperNCType]?[chapObj.scrapperId]
           ?.getImageUrls(chapObj.chapUrl);
@@ -43,7 +44,6 @@ class DownloadAndDeleteComic {
       final totalBytes =
           totalImages * 100; // assuming per-image progress is 0–100
       var completedBytes = 0.0;
-      // final cancelToken = CancelToken();
 
       for (int i = 0; i < list.length; i += 3) {
         if (cancelToken.isCancelled) {
@@ -84,59 +84,25 @@ class DownloadAndDeleteComic {
       );
     } catch (e, st) {
       print("Download error: $e\n$st");
+      hasError = true;
       onDownloadError();
     } finally {
-      if (cancelToken.isCancelled) {
-        onCanceled();
-      } else {
-        onDownloadComplete();
+      if (!hasError) {
+        if (cancelToken.isCancelled) {
+          onCanceled();
+        } else {
+          onDownloadComplete();
+        }
       }
     }
   }
-
-  // void download({
-  //   required ChapterObj chapObj,
-  //   required dynamic Function() onDownloadComplete,
-  //   required dynamic Function(double progress) onDownloadProgress,
-  //   required dynamic Function() onDownloadError,
-  // }) async {
-  //   try {
-  //     final list = await scrappers[chapObj.scrapperNCType]?[chapObj.scrapperId]
-  //         ?.getImageUrls(chapObj.chapUrl);
-
-  //     if (list == null) throw Exception("No list");
-  //     final total = list.length * 100;
-  //     var count = 0;
-  //     CancelToken cancelToken = CancelToken();
-  //     for (var imgUrl in list) {
-  //       await downloadAndSaveImageWithProgress(
-  //         imageUrl: imgUrl,
-  //         onProgress: (r, t) {
-  //           final p = (r / t) * 100;
-  //           final totalPro = (((count * 100) + p) / total) * 100;
-  //           onDownloadProgress(totalPro);
-  //         },
-  //         cancelToken: cancelToken,
-  //       );
-  //       count++;
-  //     }
-  //     await DatabaseProvider.appDatabase.setChapterDownloadState(
-  //       chapObj.chapId,
-  //       true,
-  //     );
-  //   } catch (e) {
-  //     print(e);
-  //     onDownloadError();
-  //   } finally {
-  //     onDownloadComplete();
-  //   }
-  // }
 
   Future<void> delete({
     required ChapterObj chapObj,
     required dynamic Function() onDeleteDownloadComplete,
     required dynamic Function() onDeleteDownloadError,
   }) async {
+    bool hasError = false;
     try {
       await DatabaseProvider.appDatabase.setChapterDownloadState(
         chapObj.chapId,
@@ -167,9 +133,12 @@ class DownloadAndDeleteComic {
       await DatabaseProvider.appDatabase.deleteImgList(chapObj.chapUrl);
     } catch (e) {
       print(e);
+      hasError = true;
       onDeleteDownloadError();
     } finally {
-      onDeleteDownloadComplete();
+      if (!hasError) {
+        onDeleteDownloadComplete();
+      }
     }
   }
 }

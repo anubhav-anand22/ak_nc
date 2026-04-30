@@ -358,7 +358,7 @@ void bgUpdateHandler(IsolateInitData isolateData) async {
     while (true) {
       NCObj? ncObj;
       // Safely remove from shared list
-      lock.synchronized(() {
+      await lock.synchronized(() {
         if (ncObjList.isNotEmpty) {
           ncObj = ncObjList.removeLast();
         }

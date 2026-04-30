@@ -24,6 +24,7 @@ class DownloadAndDeleteNovel {
     required void Function() onCanceled,
     required CancelToken cancelToken,
   }) async {
+    bool hasError = false;
     try {
       if (cancelToken.isCancelled) {
         onCanceled();
@@ -45,12 +46,15 @@ class DownloadAndDeleteNovel {
       }
     } catch (e) {
       print(e);
+      hasError = true;
       onDownloadError();
     } finally {
-      if (cancelToken.isCancelled) {
-        onCanceled();
-      } else {
-        onDownloadComplete();
+      if (!hasError) {
+        if (cancelToken.isCancelled) {
+          onCanceled();
+        } else {
+          onDownloadComplete();
+        }
       }
     }
   }
@@ -60,6 +64,7 @@ class DownloadAndDeleteNovel {
     required dynamic Function() onDeleteDownloadComplete,
     required dynamic Function() onDeleteDownloadError,
   }) async {
+    bool hasError = false;
     try {
       await DatabaseProvider.appDatabase.setChapterDownloadState(
         chapObj.chapId,
@@ -68,9 +73,12 @@ class DownloadAndDeleteNovel {
       await DatabaseProvider.appDatabase.deleteNovelParaList(chapObj.chapUrl);
     } catch (e) {
       print(e);
+      hasError = true;
       onDeleteDownloadError();
     } finally {
-      onDeleteDownloadComplete();
+      if (!hasError) {
+        onDeleteDownloadComplete();
+      }
     }
   }
 }

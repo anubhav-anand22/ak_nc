@@ -954,10 +954,11 @@ class AppDatabase extends _$AppDatabase {
       await transaction(() async {
         await customStatement('''
           DELETE FROM chap_table
-          WHERE n_c_id NOT IN (SELECT n_c_id FROM n_c_table);
-
+          WHERE n_c_id NOT IN (SELECT n_c_id FROM n_c_table)
+        ''');
+        await customStatement('''
           DELETE FROM update_n_c_table
-          WHERE n_c_id NOT IN (SELECT n_c_id FROM n_c_table);
+          WHERE n_c_id NOT IN (SELECT n_c_id FROM n_c_table)
         ''');
         // await customStatement('''
         //   DELETE FROM img_list
@@ -977,6 +978,13 @@ class AppDatabase extends _$AppDatabase {
       });
     } catch (e) {
       print(e);
+    }
+
+    // Compact the database to reclaim disk space
+    try {
+      await compactDatabase();
+    } catch (e) {
+      print('compactDatabase error: $e');
     }
   }
 
@@ -998,6 +1006,50 @@ class AppDatabase extends _$AppDatabase {
       await migrator.createAll();
     },
   );
+
+  /// Compacts the database by checkpointing the WAL and running VACUUM.
+  /// This reclaims disk space after deletions.
+  Future<void> compactDatabase() async {
+    await customStatement('PRAGMA wal_checkpoint(TRUNCATE)');
+    await customStatement('VACUUM');
+  }
+
+  /// Scans imgFolder and deletes files not referenced by any DB entry.
+  /// This handles orphaned files from interrupted downloads or URL changes.
+  Future<int> cleanOrphanedFiles() async {
+    final baseDir = await getApplicationDocumentsDirectory();
+    final imgDir = Directory('${baseDir.path}/imgFolder');
+    if (!await imgDir.exists()) return 0;
+
+    // Collect all filenames referenced in DB
+    final allImgEntries = await select(imgList).get();
+    final referencedFiles = <String>{};
+    for (var entry in allImgEntries) {
+      try {
+        final decoded = jsonDecode(entry.content);
+        if (decoded is List) {
+          for (var url in decoded) {
+            referencedFiles.add(getFilteredFileName(url.toString()));
+          }
+        }
+      } catch (_) {}
+    }
+
+    // Delete files not in the referenced set
+    int deletedCount = 0;
+    await for (var entity in imgDir.list()) {
+      if (entity is File) {
+        final name = entity.path.split('/').last;
+        if (!referencedFiles.contains(name)) {
+          try {
+            await entity.delete();
+            deletedCount++;
+          } catch (_) {}
+        }
+      }
+    }
+    return deletedCount;
+  }
 
   static QueryExecutor _openConnection() {
     PersistentLogger.create(debugMode: true).then((l) {

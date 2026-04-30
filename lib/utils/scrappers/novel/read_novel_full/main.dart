@@ -326,7 +326,7 @@ Future<ScrapperInfoReturnObj> getLatestInfoPageDataHelperFn(
     isFav: ncDbObj?.isFav ?? false,
   );
 
-  db.insertNC(ncObj);
+  await db.insertNC(ncObj);
 
   int chapSortNumMut = chapElList.length;
 
@@ -404,7 +404,7 @@ Future<ScrapperInfoReturnObj> getLatestInfoPageDataHelperFn(
     // chapObjList.add(chapObj);
   }
 
-  db.insertChapterList(chapObjList);
+  await db.insertChapterList(chapObjList);
 
   return ScrapperInfoReturnObj(
     chapObjList: chapObjList,
